@@ -15,7 +15,7 @@ const F={
  18:{t:'Feux follets et corps spectral',r:2,k:2,c:[0x4affb0,0xd0ffe8],so:[2,.5],em:[e(FL,[0x40e8a0],5,'mains',.13,.9,{up:.5,cu:.2,a:.75}),e(FU,[0x16463a,0x1f5a48],6,'sol',.42,2.4,{a:.4,up:.08,sw:.4,add:.35}),e(TR,[0x70ffc4],10,'corps',.012,2.2,{cu:.35})]},
  19:{t:'Écailles irisées et courant marin',pa:1,r:2,k:0,c:[0x40f0f0,0xffe08a],em:[e(EC,[0x7ae8e0,0xffd878],2.2,'tour',.034,2.6,{sw:.9,up:.08}),e(TR,[0x7af4f0,0xffe6a0],16,'corps',.011,2.4,{sw:.7})]},
  7:{t:'Tenue changée en or liquide, voile de lumière',r:3,k:1,c:[0xffb428,0xfff0b8],so:[1,.75],vo:[.5,0xff9a18,0xffe6a0],ru:{n:2,r:.62,h:[.15,1.75],w:.15,v:1.5,l:3.6,c:[0xff9c14,0xffeeb8],a:.85},em:[e(TR,[0xffc040,0xffe8a8,0xff9a20],46,'tour',.013,2.3,{sw:1.5,up:.3,cu:.35}),e(TR,[0xfff4d0],7,'mains',.017,1.2,{up:.35,cu:.4})]},
- 13:{t:'Corps qui se dissout en brume, flammes froides',r:3,k:2,c:[0x58b0ff,0xdcf4ff],so:[2,.9],vo:[.42,0x2f78d8,0xb8e4ff],ru:{n:2,r:.6,h:[.05,1.4],w:.2,v:-.9,l:3.6,c:[0x3a7ad8,0xc8ecff],a:.5},em:[e(FU,[0x34507c,0x4e6fa4,0x22365c],20,'sol',.52,3,{a:.5,up:.12,sw:.6,add:.25}),e(FL,[0x3f9cff],13,'mains',.15,.7,{up:.55,cu:.25,a:.85}),e(TR,[0x90d0ff,0xe0f6ff],26,'tour',.012,2.6,{sw:-.8,up:.18,cu:.4})],lu:[['tete',-.075,1.71,-.2,.15,0xbfe8ff],['tete',.075,1.71,-.2,.15,0xbfe8ff]]},
+ 13:{t:'Corps qui se dissout en brume, flammes froides',r:3,k:2,c:[0x58b0ff,0xdcf4ff],so:[2,.9],vo:[.42,0x2f78d8,0xb8e4ff],ru:{n:2,r:.6,h:[.05,1.4],w:.2,v:-.9,l:3.6,c:[0x3a7ad8,0xc8ecff],a:.5},em:[e(FU,[0x34507c,0x4e6fa4,0x22365c],20,'sol',.52,3,{a:.5,up:.12,sw:.6,add:.25}),e(FL,[0x3f9cff],13,'mains',.15,.7,{up:.55,cu:.25,a:.85}),e(TR,[0x90d0ff,0xe0f6ff],26,'tour',.012,2.6,{sw:-.8,up:.18,cu:.4})],lu:[['tete',-.085,1.715,-.27,.14,0x8fd0ff],['tete',.085,1.715,-.27,.14,0x8fd0ff]]},
  15:{t:'Étoffe de nacre vivante, pétales et soie de corail',r:3,k:3,c:[0xff6a90,0xffe0a0],so:[1,.7],vo:[.34,0xff3a70,0xffc890],ru:{n:3,r:.64,h:[.2,1.75],w:.17,v:1.1,l:3.8,c:[0xff4a78,0xffd8b0],a:.75},em:[e(PE,[0xff8078,0xffb0a0,0xff6070],6,'tour',.05,3.2,{sw:1,up:-.05,cu:.4}),e(TR,[0xffa0b0,0xffe0a8],44,'tour',.012,2.4,{sw:1.2,up:.24,cu:.35})]},
  20:{t:'Roche en fusion et foudre',r:3,k:4,c:[0xff5a10,0xffd070],arc:{n:3,p:.45,c:0xffb050},em:[]}};
 export const effet=i=>F[i]?.t||'',rang=i=>F[i]?F[i].r||1:0;
@@ -27,7 +27,10 @@ export function lueur(g,i,p){const f=F[i],P=g.attributes.position,n=P?.count;if(
   if(p=='shin')m=hyp(y,[.02,-.24])*.75;else if(p=='foot')m=.95;else if(p=='thigh')m=hyp(y,[-.24,-.44])*.2;else if(p=='fA'||p=='fL')m=.25+.75*hyp(y,[.0,-.2]);else if(p=='uA')m=hyp(y,[-.1,-.34])*.25;else if(p=='body')m=z>.13&&y<1.2?hyp(y,[1.15,.35]):hyp(y,[.95,.7])*.12;
   const ti=i==18&&p=='shin'; // Épave : le voile des pieds remonte en fondu, calculé au pixel (repère .25 lu par la matière)
   if(i==18&&p=='body')m=Math.max(m,.68*Math.exp(-(((y-1.4)/.05)**2)),.62*Math.exp(-(((y-.92)/.045)**2))); // Épave : col et ceinture de corde hantés, comme le col et la boucle verts d'origine
-  if(i==13&&(p=='fA'||p=='fL'))m*=.62;q[k*4]=i;q[k*4+1]=m*255;q[k*4+2]=p=='head'?255:ti?64:0;q[k*4+3]=r}g.setAttribute('fx',new T.BufferAttribute(q,4,true));return g}
+  if(i==13&&(p=='fA'||p=='fL'))m*=.62;
+  if(i==13&&p=='body'&&y>1.02&&Math.hypot(P.getX(k),z*1.3)>.3&&z<.1)m=hyp(y,[1.25,1.07])*.9; // Brume : l'ourlet de la pèlerine se dissout comme la cape
+  const po=i==13&&p=='head'&&z>.4;if(po)m=hyp(-z,[-.42,-.62])*.7; // et la pointe de la capuche
+  q[k*4]=i;q[k*4+1]=m*255;q[k*4+2]=p=='head'?po?0:255:ti?64:0;q[k*4+3]=r}g.setAttribute('fx',new T.BufferAttribute(q,4,true));return g}
 const N=22,uA=[...Array(N)].map((_,i)=>F[i]?col(F[i].c[0]):col(0)),uB=[...Array(N)].map((_,i)=>F[i]?col(F[i].c[1]):col(0)),uK=[...Array(N)].map((_,i)=>F[i]?.k||0);
 export const brancher=s=>Object.assign(s.uniforms,{uH:HEURE,fA:{value:uA},fB:{value:uB},fK:{value:uK}});
 // Fonctions et corps greffés dans la matière des personnages (bq : bruit 2D, vL : point local, tq : plan dominant)
