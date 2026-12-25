@@ -25,8 +25,9 @@ export const effet=i=>F[i]?.t||'',rang=i=>F[i]?F[i].r||1:0;
 const hyp=(a,b)=>{const t=cl((b[0]-a)/(b[0]-b[1]),0,1);return t*t*(3-2*t)};
 export function lueur(g,i,p){const f=F[i],P=g.attributes.position,n=P?.count;if(!f||f.pa||!n)return g;const q=new Uint8Array(n*4),r=rang(i)*85;for(let k=0;k<n;k++){const y=P.getY(k),z=P.getZ(k);let m=0;
   if(p=='shin')m=hyp(y,[.02,-.24])*.75;else if(p=='foot')m=.95;else if(p=='thigh')m=hyp(y,[-.24,-.44])*.2;else if(p=='fA'||p=='fL')m=.25+.75*hyp(y,[.0,-.2]);else if(p=='uA')m=hyp(y,[-.1,-.34])*.25;else if(p=='body')m=z>.13&&y<1.2?hyp(y,[1.15,.35]):hyp(y,[.95,.7])*.12;
+  const ti=i==18&&p=='shin'; // Épave : le voile des pieds remonte en fondu, calculé au pixel (repère .25 lu par la matière)
   if(i==18&&p=='body')m=Math.max(m,.68*Math.exp(-(((y-1.4)/.05)**2)),.62*Math.exp(-(((y-.92)/.045)**2))); // Épave : col et ceinture de corde hantés, comme le col et la boucle verts d'origine
-  if(i==13&&(p=='fA'||p=='fL'))m*=.62;q[k*4]=i;q[k*4+1]=m*255;q[k*4+2]=p=='head'?255:0;q[k*4+3]=r}g.setAttribute('fx',new T.BufferAttribute(q,4,true));return g}
+  if(i==13&&(p=='fA'||p=='fL'))m*=.62;q[k*4]=i;q[k*4+1]=m*255;q[k*4+2]=p=='head'?255:ti?64:0;q[k*4+3]=r}g.setAttribute('fx',new T.BufferAttribute(q,4,true));return g}
 const N=22,uA=[...Array(N)].map((_,i)=>F[i]?col(F[i].c[0]):col(0)),uB=[...Array(N)].map((_,i)=>F[i]?col(F[i].c[1]):col(0)),uK=[...Array(N)].map((_,i)=>F[i]?.k||0);
 export const brancher=s=>Object.assign(s.uniforms,{uH:HEURE,fA:{value:uA},fB:{value:uB},fK:{value:uK}});
 // Fonctions et corps greffés dans la matière des personnages (bq : bruit 2D, vL : point local, tq : plan dominant)
@@ -38,7 +39,7 @@ vec3 cel(vec3 x){vec3 b=floor(x-.5),q=x-b;float a=9.,c=9.,id=0.;for(int k=0;k<8;
 vec3 xE=vec3(0.);\n`;
 // Avant l'éclairage : change la matière elle-même
 export const AVANT=`int xi=int(vX.x*255.+.5);float xN=floor(vX.w*3.+.5),xk=xi>0&&xi<${N}?fK[xi]:-1.;xE=vec3(0.);
-if(xk>.5&&xi>0){vec3 a=fA[xi],b=fB[xi];float m=vX.y,tt=vX.z>.5?0.:1.,F3=xN>2.5?1.:.6;vec3 P=vL;
+if(xk>.5&&xi>0){vec3 a=fA[xi],b=fB[xi];float m=vX.y,tt=vX.z>.5?0.:1.,F3=xN>2.5?1.:.6;vec3 P=vL;if(vX.z>.2&&vX.z<.3)m=mix(.05,1.,1.-smoothstep(-.15,.08,P.y));
  if(xk<1.5){ // or liquide : gagne le tissu depuis les extrémités, bord net et brillant
   float n=f3(P*vec3(9.,6.,9.)-vec3(0.,uH*.22,0.)),e=m*1.15*F3-n*.9-.02,g=smoothstep(0.,.035,e)*tt,l=f3(P*14.+vec3(uH*.35,-uH*.5,0.)+n*2.);
   vec3 or=mix(vec3(.62,.27,.03),vec3(1.,.72,.22),l);diffuseColor.rgb=mix(diffuseColor.rgb,or,g);metalnessFactor=mix(metalnessFactor,1.,g);roughnessFactor=mix(roughnessFactor,.16+.16*l,g);
