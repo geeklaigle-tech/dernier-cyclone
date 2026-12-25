@@ -172,3 +172,7 @@ button{transition:transform .12s,background-color .15s,filter .15s}button:not(:d
 @media(max-height:760px){#menu[data-e=salon] #sub{display:none}}@media(max-height:680px){#menu[data-e=salon] #prog{display:none}#menu[data-e=salon] #opts{gap:8px}}
 @media(orientation:portrait) and (max-height:900px){#menu[data-e=salon] #prog,#menu #groupe small{display:none}}
 #hud.eq #chips p{padding-inline:6px}@media(max-width:760px){#hud.eq #chips{flex-direction:column;align-items:flex-end}}
+/* Téléphone en paysage : onglets de la boutique sur une ligne */
+@media(max-height:520px){#shop #tabs{flex-wrap:nowrap;gap:4px}#shop #tabs button{padding:0 7px;font-size:13px;min-height:40px;flex:none}}
+@media(max-height:520px){#tip{left:258px;right:112px;width:fit-content;max-width:none;margin-inline:auto;bottom:70px;translate:0 12px;padding:5px 12px;font-size:14px;line-height:1.2}#tip.vu{translate:0}}
+@media(max-height:350px){[data-t=jump],[data-t=aim],[data-t=reload]{bottom:114px!important}[data-t=fire],[data-t=use]{bottom:164px!important}}
