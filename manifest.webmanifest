@@ -1,0 +1,42 @@
+{
+ "name": "Dernier Cyclone",
+ "short_name": "Dernier Cyclone",
+ "description": "Battle royale 3D gratuit dans le navigateur, en français. Sautez d’une baleine volante, fouillez les coquillages géants et survivez au cyclone de cendres.",
+ "lang": "fr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "landscape",
+ "background_color": "#2b1020",
+ "theme_color": "#2b1020",
+ "icons": [
+  {
+   "src": "icone192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icone192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icone512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icone512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
