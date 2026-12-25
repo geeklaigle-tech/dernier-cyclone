@@ -1,5 +1,5 @@
 // Effets des tenues. Trois couches : matière animée du costume, particules prises dans un même courant, voiles et lumière au sol.
-// Bronze : un reflet et quelques poussières. Nacre : une matière vivante. Or : le costume se transforme et l'air bouge autour.
+// Réservés aux tenues or : le costume se transforme et l'air bouge autour. Les autres raretés n'ont aucun effet.
 import * as T from './three.module.min.js';
 const S=Math.sin,C=Math.cos,R=Math.random,PI=Math.PI,rr=(a,b)=>a+(b-a)*R(),cl=(v,a,b)=>v<a?a:v>b?b:v,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),col=v=>new T.Color(v);
 export const HEURE={value:0};
@@ -8,20 +8,6 @@ const TR=0,BU=1,FU=2,FL=3,PE=4,PL=5,EC=6;
 // g genre, c couleurs, n débit, d'où (mains, pieds, corps, sol, tour, main), z taille, l durée, up montée, cu remous, sw rotation autour du corps, gr poids, a opacité, add lumière (1) ou matière (0)
 const e=(g,c,n,src,z,l,o)=>({g,c:c.map(col),n,src,z,l,up:.25,cu:.25,sw:0,gr:0,a:1,add:g==FU||g>3?0:1,...o});
 const F={
- 2:{t:'Bulles irisées',k:0,c:[0xffb08a,0xffe2b0],em:[e(BU,[0xffd0dc],1.6,'corps',.045,2.6,{up:.4}),e(TR,[0xffb090,0xffd890],7,'corps',.011,2.2)]},
- 3:{t:'Poussière d’or',k:0,c:[0xffd070,0xbcd0ff],em:[e(TR,[0xffcf6a,0xfff0c0,0xa8c4ff],15,'corps',.011,2.4,{up:.12,cu:.3})]},
- 8:{t:'Embruns',k:0,c:[0x9fdcf5,0xffffff],em:[e(TR,[0x9fdcf5,0xe4f8ff],8,'corps',.012,.8,{up:.7,gr:2.6}),e(BU,[0xd4f2ff],.9,'corps',.035,2.2,{up:.4})]},
- 10:{t:'Étincelles de soudure',k:0,c:[0xffb050,0xfff0c8],em:[e(TR,[0xffb040,0xffe0a0,0xff7a28],30,'main',.011,.75,{up:1.5,cu:1.3,gr:5.5})]},
- 14:{t:'Vent de sable',k:0,c:[0xf2d090,0xffffff],em:[e(FU,[0xc9a468],3,'sol',.34,2.2,{a:.26,up:.05,sw:.6}),e(TR,[0xf2cf8c,0xd8ac66],20,'tour',.009,1.6,{sw:1.5,up:.1,a:.8})]},
- 17:{t:'Bulles irisées',k:0,c:[0xffd080,0xffffff],em:[e(BU,[0xfff0d0],2.6,'corps',.065,2.8,{up:.38}),e(TR,[0xffd890],5,'corps',.011,2)]},
- 4:{t:'Peau bioluminescente et nuages d’encre',r:2,k:5,c:[0xc080ff,0xff9af0],so:[0,.35],em:[e(FU,[0x2a1048,0x421a6a],8,'sol',.42,2.6,{a:.62,up:.1,sw:.45,cu:.2}),e(TR,[0xc890ff,0xff9af0],14,'corps',.012,2.4,{cu:.35})]},
- 5:{t:'Bioluminescence des grands fonds',r:2,k:5,c:[0x50ffe0,0x4aa8ff],so:[0,.35],em:[e(TR,[0x60ffe4,0x6ab8ff,0xd0fff6],26,'corps',.012,3,{up:.06,cu:.32}),e(FU,[0x0c2c38],4,'sol',.4,2.6,{a:.4,up:.05,sw:.3})],lu:[['tete',0,2.02,-.455,.55,0xa8ffec]]},
- 6:{t:'Carapace incandescente',r:2,k:4,c:[0xff6a1c,0xffc860],so:[0,.4],em:[e(TR,[0xff8a30,0xffc060,0xff5018],24,'corps',.013,1.7,{up:.75,cu:.5}),e(FU,[0x3a1410],3,'sol',.32,1.8,{a:.35,up:.25})]},
- 9:{t:'Peau nacrée et bulles irisées',r:2,k:3,c:[0xff9ad0,0x8af0ff],so:[1,.4],em:[e(BU,[0xffd8ec,0xc8f6ff],3.4,'corps',.05,2.8,{up:.36,sw:.3}),e(TR,[0xffb0d8,0xa8f4ff],14,'corps',.011,2.4,{cu:.3})]},
- 11:{t:'Plumes au vent et lumière dorée',r:2,k:1,c:[0xffd88a,0xffffff],so:[0,.35],em:[e(PL,[0xffffff,0xf2f6fa],2.6,'tour',.085,3.2,{up:-.18,cu:.35,sw:.7}),e(TR,[0xffe0a0,0xffffff],16,'corps',.011,2.2,{sw:.6})]},
- 12:{t:'Décharges électriques',r:2,k:7,c:[0xb4ff4a,0xe8ffc0],so:[0,.35],arc:{n:2,p:.32,c:0xc8ff6a},em:[e(TR,[0xc0ff50,0x80ffb0],18,'corps',.012,.9,{cu:.9,up:.2})]},
- 18:{t:'Feux follets et corps spectral',r:2,k:2,c:[0x4affb0,0xd0ffe8],so:[2,.5],em:[e(FL,[0x40e8a0],5,'mains',.13,.9,{up:.5,cu:.2,a:.75}),e(FU,[0x16463a,0x1f5a48],6,'sol',.42,2.4,{a:.4,up:.08,sw:.4,add:.35}),e(TR,[0x70ffc4],10,'corps',.012,2.2,{cu:.35})]},
- 19:{t:'Écailles irisées et courant marin',r:2,k:3,c:[0x40f0f0,0xffe08a],so:[1,.4],ru:{n:1,r:.58,h:[.2,1.6],w:.13,v:1.3,l:3.4,c:[0x38d8e8,0xd0ffff],a:.55},em:[e(EC,[0x7ae8e0,0xffd878],2.2,'tour',.034,2.6,{sw:.9,up:.08}),e(TR,[0x7af4f0,0xffe6a0],16,'corps',.011,2.4,{sw:.7})]},
  7:{t:'Tenue changée en or liquide, voile de lumière',r:3,k:1,c:[0xffb428,0xfff0b8],so:[1,.75],vo:[.5,0xff9a18,0xffe6a0],ru:{n:2,r:.62,h:[.15,1.75],w:.15,v:1.5,l:3.6,c:[0xff9c14,0xffeeb8],a:.85},em:[e(TR,[0xffc040,0xffe8a8,0xff9a20],46,'tour',.013,2.3,{sw:1.5,up:.3,cu:.35}),e(TR,[0xfff4d0],7,'mains',.017,1.2,{up:.35,cu:.4})]},
  13:{t:'Corps qui se dissout en brume, flammes froides',r:3,k:2,c:[0x58b0ff,0xdcf4ff],so:[2,.9],vo:[.42,0x2f78d8,0xb8e4ff],ru:{n:2,r:.6,h:[.05,1.4],w:.2,v:-.9,l:3.6,c:[0x3a7ad8,0xc8ecff],a:.5},em:[e(FU,[0x34507c,0x4e6fa4,0x22365c],20,'sol',.52,3,{a:.5,up:.12,sw:.6,add:.25}),e(FL,[0x3f9cff],13,'mains',.15,.7,{up:.55,cu:.25,a:.85}),e(TR,[0x90d0ff,0xe0f6ff],26,'tour',.012,2.6,{sw:-.8,up:.18,cu:.4})],lu:[['tete',-.075,1.71,-.2,.15,0xbfe8ff],['tete',.075,1.71,-.2,.15,0xbfe8ff]]},
  15:{t:'Étoffe de nacre vivante, pétales et soie de corail',r:3,k:3,c:[0xff6a90,0xffe0a0],so:[1,.7],vo:[.34,0xff3a70,0xffc890],ru:{n:3,r:.64,h:[.2,1.75],w:.17,v:1.1,l:3.8,c:[0xff4a78,0xffd8b0],a:.75},em:[e(PE,[0xff8078,0xffb0a0,0xff6070],6,'tour',.05,3.2,{sw:1,up:-.05,cu:.4}),e(TR,[0xffa0b0,0xffe0a8],44,'tour',.012,2.4,{sw:1.2,up:.24,cu:.35})]},
@@ -60,11 +46,6 @@ if(xk>.5&&xi>0){vec3 a=fA[xi],b=fB[xi];float m=vX.y,tt=vX.z>.5?0.:1.,F3=xN>2.5?1
   vec3 q=P*13.+f3(P*9.)*1.3,z=cel(q);float w=z.y-z.x,n=f3(P*4.-vec3(0.,uH*.25,0.)),g=smoothstep(.15,.6,m+n*.35-.1)*tt,h=(.55+.45*sin(uH*1.6+n*9.))*g*F3;
   float cr=smoothstep(.1,.015,w),ch=smoothstep(.42,.0,w);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(.22+.3*z.z),g*.85);roughnessFactor=mix(roughnessFactor,.85,g);metalnessFactor*=1.-g*.8;
   xE+=(a*a*ch*ch*.4+mix(a,b,cr*cr*.7)*cr*1.55)*h;}
- else if(xk<5.5){ // organes lumineux : petits points qui s'allument par vagues
-  vec3 z=cel(P*vec3(17.,17.,17.));float on=step(.45,z.z),wv=pow(.5+.5*sin(uH*1.5-P.y*5.+z.z*2.4),3.),r=mix(.13,.27,z.z),d=smoothstep(r,r*.45,z.x)*on,ha=exp(-z.x*z.x*16.)*on;
-  float g=(.22+.78*smoothstep(.1,.8,m))*tt;xE+=(mix(a,b,z.z)*d*2.1+a*ha*.45)*(.15+wv)*g;diffuseColor.rgb*=1.-.25*g*(1.-d);}
- else if(xk<7.5){ // courant : filets fins qui sautent par saccades
-  float k=floor(uH*11.),n1=v3(P*vec3(11.,7.,11.)+k*3.7),n2=v3(P*vec3(23.,15.,23.)-k*5.1),l=abs(n1+n2*.35-.68),fl=step(.45,fract(sin(k*12.9898)*43758.5)),g=smoothstep(.1,.7,m)*tt;xE+=(b*smoothstep(.022,.0,l)*2.2+a*smoothstep(.12,.0,l)*.35)*(.12+.88*fl)*(g+.1*tt);}
 }\n`;
 // Après l'éclairage : contour et reflet qui passe
 export const APRES=`if(xi>0&&xN>.5){vec3 a=fA[xi],b=fB[xi];outgoingLight+=xE;float up=.5+.5*nW.y;outgoingLight+=a*pow(f1,3.2)*(.35+.65*up)*(xN<1.5?.16:xN<2.5?.38:.6);
