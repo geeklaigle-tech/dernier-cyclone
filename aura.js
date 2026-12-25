@@ -25,6 +25,7 @@ export const effet=i=>F[i]?.t||'',rang=i=>F[i]?F[i].r||1:0;
 const hyp=(a,b)=>{const t=cl((b[0]-a)/(b[0]-b[1]),0,1);return t*t*(3-2*t)};
 export function lueur(g,i,p){const f=F[i],P=g.attributes.position,n=P?.count;if(!f||f.pa||!n)return g;const q=new Uint8Array(n*4),r=rang(i)*85;for(let k=0;k<n;k++){const y=P.getY(k),z=P.getZ(k);let m=0;
   if(p=='shin')m=hyp(y,[.02,-.24])*.75;else if(p=='foot')m=.95;else if(p=='thigh')m=hyp(y,[-.24,-.44])*.2;else if(p=='fA'||p=='fL')m=.25+.75*hyp(y,[.0,-.2]);else if(p=='uA')m=hyp(y,[-.1,-.34])*.25;else if(p=='body')m=z>.13&&y<1.2?hyp(y,[1.15,.35]):hyp(y,[.95,.7])*.12;
+  if(i==18&&p=='body')m=Math.max(m,.68*Math.exp(-(((y-1.4)/.05)**2)),.62*Math.exp(-(((y-.92)/.045)**2))); // Épave : col et ceinture de corde hantés, comme le col et la boucle verts d'origine
   if(i==13&&(p=='fA'||p=='fL'))m*=.62;q[k*4]=i;q[k*4+1]=m*255;q[k*4+2]=p=='head'?255:0;q[k*4+3]=r}g.setAttribute('fx',new T.BufferAttribute(q,4,true));return g}
 const N=22,uA=[...Array(N)].map((_,i)=>F[i]?col(F[i].c[0]):col(0)),uB=[...Array(N)].map((_,i)=>F[i]?col(F[i].c[1]):col(0)),uK=[...Array(N)].map((_,i)=>F[i]?.k||0);
 export const brancher=s=>Object.assign(s.uniforms,{uH:HEURE,fA:{value:uA},fB:{value:uB},fK:{value:uK}});
@@ -44,7 +45,7 @@ if(xk>.5&&xi>0){vec3 a=fA[xi],b=fB[xi];float m=vX.y,tt=vX.z>.5?0.:1.,F3=xN>2.5?1
   xE+=a*g*pow(l,3.)*.9+mix(a,b,.6)*smoothstep(.05,0.,abs(e))*step(.02,m)*tt*1.5;}
  else if(xk<2.5){ // spectre : les bords se défont en filaments
   float n=f3(P*vec3(8.,4.5,8.)+vec3(0.,-uH*.45,uH*.1)),e=m*(xN>2.5?1.22+.6*step(.9,m):.8)-n;if(xN>2.5&&tt>.5&&e>.36)discard;
-  float g=smoothstep(-.35,.3,e)*tt;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.25+a*.12,g*(xN>2.5?1.:.15));xE+=a*g*g*(xN>2.5?.6:.02)+b*(xN>2.5?1.:.015)*smoothstep(xN>2.5?.24:.0,xN>2.5?.36:.3,e)*tt*F3*1.3;}
+  float g=smoothstep(-.35,.3,e)*tt;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(xN>2.5?vec3(.25):vec3(.05,.17,.13))+a*.12,g);xE+=a*g*g*(xN>2.5?.6:.3)+b*(xN>2.5?1.:.35)*smoothstep(xN>2.5?.24:.0,xN>2.5?.36:.3,e)*tt*F3*1.3;}
  else if(xk<3.5){ // nacre : couleurs d'interférence selon l'angle
   vec3 v=normalize(vViewPosition);float c=saturate(dot(normalize(vNormal),v)),n=f3(P*vec3(5.,4.,5.)+vec3(0.,uH*.1,0.)),ph=c*1.35+n*1.1+uH*.05;vec3 ir=.5+.5*cos(6.2832*(ph+vec3(0.,.33,.67)));ir=mix(vec3(dot(ir,vec3(.33))),ir,.5)*.55+mix(a,b,smoothstep(.3,.7,n))*.5;
   float g=(.16+.84*smoothstep(.1,.75,m))*tt*F3;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.5+ir*.42,g*.85);roughnessFactor=mix(roughnessFactor,.18,g*.85);xE+=ir*g*(.03+.4*pow(1.-c,2.5));}
