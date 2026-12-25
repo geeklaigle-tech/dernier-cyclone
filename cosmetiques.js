@@ -38,7 +38,32 @@ const arm=(o,s,E,K)=>{const S=[s*.35,.02,0];return[seg(S,E,.09,.078,o.a??o.c),[S
 // Bras sculpté placé de l'épaule S au coude E puis à la main K ; le miroir sert au côté gauche
 function os(n,q,P,Q,L,s){const p=new T.Vector3(...P),d=new T.Vector3(...Q).sub(p),l=d.length();d.divideScalar(l);const z=Math.abs(d.y)>.72?new T.Vector3(0,0,1):new T.Vector3(0,-1,0),y=d.clone().negate();z.addScaledVector(y,-z.dot(y)).normalize();const x=new T.Vector3().crossVectors(y,z),k=l/L;return MO(n,q,null,new T.Matrix4().makeBasis(x.multiplyScalar(s),y.multiplyScalar(k),z).setPosition(p))}
 const bras=(q,s,E,K)=>[os('bras',q,[s*.35,.02,0],E,.27,s),os('avantbras',q,E,K,.3,s)];
-export function suit(o){const head=headOf(o);if(MD.has('bras')){const q=pal(o),mir=sc(-1.13,1.03,1.13);return{head,uA:[MO('bras',q)],fA:[MO('avantbras',q,null,sc(1.13,1.03,1.13))],fL:[MO('avantbras',q,null,mir)],body:torso(o),thigh:[MO('cuisse',q)],shin:[MO('tibia',q)],foot:MD.has('botte')?[MO('botte',q,null,new T.Matrix4().makeScale(1.17,1,1.17).multiply(new T.Matrix4().makeTranslation(0,.25,0)))]:[]}}return{head,uA:[[SP(.095,10,8),o.a??o.c,0,0,0],[CY(.09,.078,.27,12),o.a??o.c,0,-.135,0],[SP(.082,8,6),o.a??o.c,0,-.27,0]],fA:[[CY(.078,.064,.2,12),o.a??o.c,0,-.1,0],[CY(.088,.08,.12,12),o.b??DK,0,-.2,0],[SP(.088,10,8),o.b??DK,0,-.3,0,0,0,0,1,1.15,.9],[SP(.036,6,5),o.b??DK,0,-.27,-.085]],body:torso(o),thigh:thigh(o),shin:shin(o),foot:[]}}
+// Tenues sculptées : pièces du corps (k), bras, cuisse, tibia, pied (m), avant-bras (v) et couleurs des pièces teintées
+const CORPS=[
+ {k:['torse','harnais','bouteilles'],m:['bras','cuisse','tibia','botte'],v:['avantbras'],c:0xf2502e,d:0xc53d22,a:0xf2502e},
+ {k:['torse','harnais','bouteilles'],m:['bras','cuisse','tibia','botte'],v:['avantbras','nag_bras'],c:0x2f9e8f,d:0x1f6f72,e:0x17474c,g:0xcfe8e4,b:0xffc83d},
+ {k:['torse','harnais','bouteilles'],m:['bras','cuisse','tibia','botte'],v:['avantbras'],c:0xe58bb0,d:0xb85f8a,e:0x6b3a5c,g:0xfff0e0,b:0x2f9e95},
+ {k:['torse','harnais','bouteilles','c3'],m:['bras','cuisse','tibia','botte'],v:['avantbras'],c:0x4c6fd1,d:0x35509f,e:0x24345f,g:0xffc83d},
+ {k:['torse','harnais','bouteilles'],m:['bras','cuisse','tibia','botte'],v:['avantbras'],c:0x7a4a9c,d:0x5b3478,e:0x33204a,g:0xf0b0ff,b:0xb77fd6,sh:0xb77fd6},
+ {k:['torse','harnais','bouteilles','c5'],m:['bras','cuisse','tibia','botte'],v:['avantbras'],c:0x16323c,d:0x0e222a,e:0x0a181e,g:0x6be8d0,b:0x1f4a55},
+ {k:['torse','harnais','bouteilles','c6'],m:['bras','cuisse','tibia','botte'],v:['avantbras'],c:0xb8322a,d:0x8c211d,e:0x54140f,g:0xffb08a,b:0xe05a3c,sh:0xe05a3c},
+ {k:['c7','c90',['cape',0xc23a2a,0xffc83d]],m:['bras','cuisse','tibia','botte'],v:['avantbras'],c:0xfff4de,d:0x0d3b44,e:0x0d3b44,g:0xffc83d,b:0x0d3b44,sh:0xffc83d},
+ {k:['c8'],m:['bras_KF','cuisse_H','tibia','botte'],v:['avant_KF'],c:0x3f6f8c,d:0x2f6488,e:0x7a4a2a,g:0xffd98a,b:0xb87a50,a:0x7f5434,bo:0x6b4630},
+ {k:['torse','harnais','c9'],m:['bras','cuisse','tibia','botte'],v:['avantbras'],c:0xf7a8c0,d:0x5ec6c8,e:0x2f7f8c,g:0xfff0f4,b:0xf7a8c0,a:0xf7a8c0},
+ {k:['torse','harnais','c10'],m:['bras','cuisse','tibia','botte'],v:['avantbras'],c:0x5a6468,d:0x3d474b,e:0x8a5a38,g:0xf0b03a,b:0xc98a4a,a:0xb9613f},
+ {k:['torse','harnais','c11'],m:['bras','cuisse','tibia','botte'],v:['avantbras'],c:0xf4f0e6,d:0x2f6f9c,e:0x7a4a2a,g:0xffc83d,b:0xf0a040,a:0xf4f0e6,sh:0xe0dace},
+ {k:['torse','harnais','bouteilles'],m:['bras','cuisse','tibia','botte'],v:['avantbras'],c:0x3f5a2c,d:0x26381c,e:0x1a2614,g:0xd8c23a,b:0x7d9a34,sh:0x7d9a34},
+ {k:['c13',['cape',0x3b4865,0xbfe8ff]],m:['bras','cuisse','tibia','botte'],v:['avantbras'],c:0x5a6b8c,d:0x3b4865,e:0x232c42,g:0xbfe8ff,b:0x232c42},
+ {k:['torse','harnais','c14'],m:['bras','cuisse','tibia','botte'],v:['avantbras'],c:0xe3cfa4,d:0xb98a55,e:0x7a4a2a,g:0x3f8fd0,b:0x7a4a2a,sh:0x3f8fd0},
+ {k:['torse','c15','e15',['cape',0xff6b5a,0xffe0c0]],m:['bras','cuisse','tibia','botte'],v:['avantbras'],c:0x8c1f4a,d:0x5f1234,e:0x3a0a20,g:0xffc83d,b:0xffc83d,sh:0xff6b5a},
+ {k:['c16'],m:['bras','cuisse_H','tibia','botte'],v:['avant_M'],c:0xf4f0e6,d:0x24406b,e:0x8a5a38,g:0xffc83d,b:0xe8a57e,a:0xf4f0e6,sh:0xd6402c,bo:0x5a3420},
+ {k:['c17'],m:['bras_K','cuisse_K','tibia_K','botte'],v:['avant_K'],c:0xffb84a,d:0xf28a2c,e:0x9c4a1c,g:0xfff4de,b:0xfad0b0,a:0xffb52e,sh:0xffb84a,bo:0xf28a2c},
+ {k:['c18'],m:['bras','cuisse','tibia','botte'],v:['avantbras'],c:0x6b4a32,d:0x543824,e:0x33231a,g:0x5fd0a8,b:0x8a6242,a:0x7a5638,sh:0x8a6242,bo:0x3a2a20},
+ {k:['c19'],m:['bras_K','cuisse_K','tibia_K','botte'],v:['avant_K','nag_bras'],c:0x1f8f9c,d:0x176a78,e:0x0f4650,g:0xffc83d,b:0xd8a070,a:0x25b0bd,sh:0xffd98a,bo:0xffc83d},
+ {k:['torse','c20',['cape',0x5a1c10,0xff9a4a]],m:['bras','cuisse','tibia','botte'],v:['avantbras'],c:0x3a2030,d:0x241420,e:0x140a12,g:0xff9a4a,b:0xc2452a,a:0x4a2838,sh:0xc2452a}];
+const CAPE=new T.Matrix4().makeTranslation(0,1.42,0);
+function sculpte(i){const o=CORPS[i],q=pal(o),qp=q.slice(),mir=sc(-1,1,1);if(o.bo)qp[5]=o.bo;return{head:[MO('t'+i,[],null,NECK)],body:o.k.map(n=>Array.isArray(n)?MO(n[0],[,...n.slice(1)],null,n[0]=='cape'?CAPE:null):MO(n,q)),uA:[MO(o.m[0],q)],fA:o.v.map(n=>MO(n,q,null)),fL:o.v.map(n=>MO(n,q,null,mir)),thigh:[MO(o.m[1],q)],shin:[MO(o.m[2],q)],foot:[MO(o.m[3],qp)]}}
+export function suit(o){const n_=LOOKS.indexOf(o);if(MD.has('t'+n_))return sculpte(n_);const head=headOf(o);if(MD.has('bras')){const q=pal(o),mir=sc(-1.13,1.03,1.13);return{head,uA:[MO('bras',q)],fA:[MO('avantbras',q,null,sc(1.13,1.03,1.13))],fL:[MO('avantbras',q,null,mir)],body:torso(o),thigh:[MO('cuisse',q)],shin:[MO('tibia',q)],foot:MD.has('botte')?[MO('botte',q,null,new T.Matrix4().makeScale(1.17,1,1.17).multiply(new T.Matrix4().makeTranslation(0,.25,0)))]:[]}}return{head,uA:[[SP(.095,10,8),o.a??o.c,0,0,0],[CY(.09,.078,.27,12),o.a??o.c,0,-.135,0],[SP(.082,8,6),o.a??o.c,0,-.27,0]],fA:[[CY(.078,.064,.2,12),o.a??o.c,0,-.1,0],[CY(.088,.08,.12,12),o.b??DK,0,-.2,0],[SP(.088,10,8),o.b??DK,0,-.3,0,0,0,0,1,1.15,.9],[SP(.036,6,5),o.b??DK,0,-.27,-.085]],body:torso(o),thigh:thigh(o),shin:shin(o),foot:[]}}
 
 const star=(y,z,c,q)=>[0,1,2,3,4].map(i=>[CO(.1,.4,4),c,-Math.sin(i*1.257)*.17*q,y+Math.cos(i*1.257)*.17*q,z,0,0,i*1.257,q,q,.45]);
 const L=(n,p,r,s,o)=>({n,p,r,s,...o});

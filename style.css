@@ -176,3 +176,4 @@ button{transition:transform .12s,background-color .15s,filter .15s}button:not(:d
 @media(max-height:520px){#shop #tabs{flex-wrap:nowrap;gap:4px}#shop #tabs button{padding:0 7px;font-size:13px;min-height:40px;flex:none}}
 @media(max-height:520px){#tip{left:258px;right:112px;width:fit-content;max-width:none;margin-inline:auto;bottom:70px;translate:0 12px;padding:5px 12px;font-size:14px;line-height:1.2}#tip.vu{translate:0}}
 @media(max-height:350px){[data-t=jump],[data-t=aim],[data-t=reload]{bottom:114px!important}[data-t=fire],[data-t=use]{bottom:164px!important}}
+#info .ef{background:none;padding:0;margin:-2px 0 2px;font-weight:600;font-size:15px;color:#ffe3c4;opacity:.95}#info .ef.r2{color:#b6fff0}#info .ef.r3{color:#ffdf8e}
