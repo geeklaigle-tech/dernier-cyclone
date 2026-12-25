@@ -44,7 +44,7 @@ if(xk>.5&&xi>0){vec3 a=fA[xi],b=fB[xi];float m=vX.y,tt=vX.z>.5?0.:1.,F3=xN>2.5?1
   xE+=a*g*pow(l,3.)*.9+mix(a,b,.6)*smoothstep(.05,0.,abs(e))*step(.02,m)*tt*1.5;}
  else if(xk<2.5){ // spectre : les bords se défont en filaments
   float n=f3(P*vec3(8.,4.5,8.)+vec3(0.,-uH*.45,uH*.1)),e=m*(xN>2.5?1.22+.6*step(.9,m):.8)-n;if(xN>2.5&&tt>.5&&e>.36)discard;
-  float g=smoothstep(-.35,.3,e)*tt;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.25+a*.12,g);xE+=a*g*g*(xN>2.5?.6:.3)+b*(xN>2.5?1.:.35)*smoothstep(xN>2.5?.24:.0,xN>2.5?.36:.3,e)*tt*F3*1.3;}
+  float g=smoothstep(-.35,.3,e)*tt;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.25+a*.12,g*(xN>2.5?1.:.15));xE+=a*g*g*(xN>2.5?.6:.02)+b*(xN>2.5?1.:.015)*smoothstep(xN>2.5?.24:.0,xN>2.5?.36:.3,e)*tt*F3*1.3;}
  else if(xk<3.5){ // nacre : couleurs d'interférence selon l'angle
   vec3 v=normalize(vViewPosition);float c=saturate(dot(normalize(vNormal),v)),n=f3(P*vec3(5.,4.,5.)+vec3(0.,uH*.1,0.)),ph=c*1.35+n*1.1+uH*.05;vec3 ir=.5+.5*cos(6.2832*(ph+vec3(0.,.33,.67)));ir=mix(vec3(dot(ir,vec3(.33))),ir,.5)*.55+mix(a,b,smoothstep(.3,.7,n))*.5;
   float g=(.16+.84*smoothstep(.1,.75,m))*tt*F3;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.5+ir*.42,g*.85);roughnessFactor=mix(roughnessFactor,.18,g*.85);xE+=ir*g*(.03+.4*pow(1.-c,2.5));}
