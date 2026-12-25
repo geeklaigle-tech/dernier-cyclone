@@ -1,5 +1,5 @@
 // Ciel, mer, herbe et mur de cendres : nuages en volume, reflets, vagues, vent. Tout est calculé par la carte graphique.
-import * as T from './three.module.min.js';
+import * as T from './three.module.min.js';import {deux} from './fluide.js';
 const N=256,hs=(x,y,s)=>{const v=Math.sin(x*127.1+y*311.7+s*74.7)*43758.5453;return v-Math.floor(v)},lerp=(a,b,t)=>a+(b-a)*t,md=(a,n)=>(a%n+n)%n;
 const pn=(x,y,p,s)=>{const a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b,f=u*u*(3-2*u),g=v*v*(3-2*v),w=(i,j)=>hs(md(i,p),md(j,p),s);return lerp(lerp(w(a,b),w(a+1,b),f),lerp(w(a,b+1),w(a+1,b+1),f),g)};
 const fbm=(x,y,p,s,n=4)=>{let v=0,a=.5,t=0;for(let i=0;i<n;i++){v+=a*pn(x*p,y*p,p,s+i);t+=a;a*=.5;p*=2}return v/t},bou=(x,y,p,s)=>{let v=0,a=.5,t=0;for(let i=0;i<4;i++){v+=a*Math.abs(pn(x*p,y*p,p,s+i)*2-1);t+=a;a*=.52;p*=2}return 1-v/t};
@@ -48,10 +48,10 @@ export function nuages(ren,leger,tout=0){if(!CN){const S=leger?1024:1536,N_=lege
 const VCIEL='varying vec3 p0;void main(){p0=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 export const dome=leger=>{const m=new T.Mesh(new T.SphereGeometry(800,32,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{...U,tC},vertexShader:VCIEL,fragmentShader:FCIEL}));m.renderOrder=.5;return m};
 // Reflets des matières : le vrai ciel du moment, recalculé de temps en temps dans la même image
-let RT=null,sEnv=null,blit=null;
+let RT=null,sEnv=null,blit=null,GP=null;
 export function reflets(ren){if(!sEnv){sEnv=new T.Scene();sEnv.add(new T.Mesh(new T.SphereGeometry(10,32,16),new T.ShaderMaterial({side:T.BackSide,uniforms:U,vertexShader:VCIEL,
   fragmentShader:`varying vec3 p0;${CIEL}void main(){vec3 p=normalize(p0),c=p.y>0.?cielR(p):mix(h*vec3(.5,.46,.36),vec3(.16,.17,.11),smoothstep(0.,.6,-p.y));float m=dot(p,sd);c+=sc*mix(6.,2.,smoothstep(.6,1.05,n))*smoothstep(.965,.99,m);c+=(h*.5+.2)*smoothstep(.9,.97,dot(p,normalize(vec3(-.7,.55,-.5))));gl_FragColor=vec4(max(c,.02),1.);}`})))}
- const cible=ren.getRenderTarget(),g=new T.PMREMGenerator(ren),r=g.fromScene(sEnv,.015);g.dispose();if(!RT){RT=r;return RT.texture}
+ const cible=ren.getRenderTarget(),g=GP??=new T.PMREMGenerator(ren),r=g.fromScene(sEnv,.015);if(!RT){RT=r;return RT.texture}
  if(!blit){const q=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{a:{value:null}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 u;uniform sampler2D a;void main(){gl_FragColor=texture2D(a,u);}',depthTest:false,depthWrite:false}));q.frustumCulled=false;blit=new T.Scene();blit.add(q)}
  blit.children[0].material.uniforms.a.value=r.texture;ren.setRenderTarget(RT);ren.render(blit,new T.Camera());ren.setRenderTarget(cible);r.dispose();return RT.texture}
 
@@ -95,7 +95,7 @@ export function mer({hTex,HALF,STEP,GN,ff,R}){const AN=matchMedia('(pointer:coar
 // ---------- Herbe : placée par la carte graphique autour du joueur, aucune attente en marchant ----------
 export function herbe({HALF,STEP,GN,hTex,cTex,c,r,cote,brins,large,haut,sal,mat0}){const P=[],B=[],I=[];for(let i=0;i<brins;i++){const a=i*2.4+.4,q=(.1+.9*Math.sqrt((i+.5)/brins))*r*2/cote*.62,x=Math.cos(a)*q,z=Math.sin(a)*q,b=a*1.7,l=large*(.75+.5*hs(i,1,3)),dx=Math.cos(b)*l,dz=Math.sin(b)*l,k=P.length/3,h=haut*(.62+.6*hs(i,2,5));
   for(const [e,y] of [[1,0],[-1,0],[.9,.34],[-.9,.34],[.58,.7],[-.58,.7],[0,1]]){P.push(x+dx*e,y*h,z+dz*e);B.push(y,Math.sin(b),Math.cos(b)*-1)}I.push(k,k+1,k+2,k+2,k+1,k+3,k+2,k+3,k+4,k+4,k+3,k+5,k+4,k+5,k+6)}
- const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(P.map((_,i)=>i%3==1?1:0),3));g.setAttribute('br',new T.Float32BufferAttribute(B,3));g.setIndex(I);const C=[];for(let i=0;i<cote;i++)for(let j=0;j<cote;j++)if(Math.hypot(i+.5-cote/2,j+.5-cote/2)<cote/2+.8)C.push(i-(cote>>1),j-(cote>>1));g.setAttribute('ce',new T.InstancedBufferAttribute(new Float32Array(C),2));g.instanceCount=C.length/2;
+ const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(P.map((_,i)=>i%3==1?1:0),3));g.setAttribute('br',new T.Float32BufferAttribute(B,3));g.setIndex(I);const C=[];for(let i=0;i<cote;i++)for(let j=0;j<cote;j++)if(Math.hypot(i+.5-cote/2,j+.5-cote/2)<cote/2+.8)C.push(i-(cote>>1),j-(cote>>1));
  const u={gC:c,gT:U.t,gR:{value:r},gS:{value:r*2/cote},hm:{value:hTex},cm:{value:cTex},gE:sal,tN:BRU,sdW:U.sd,scW:U.sc,uNn:U.n};
  const m=new T.MeshLambertMaterial({side:T.DoubleSide});m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
   s.vertexShader=`attribute vec2 ce;attribute vec3 br;uniform vec3 gC;uniform float gT,gR,gS;uniform sampler2D hm,cm,tN;uniform vec4 gE;varying vec3 vCo;varying float vY;varying vec3 vW;
@@ -110,7 +110,10 @@ export function herbe({HALF,STEP,GN,hTex,cTex,c,r,cote,brins,large,haut,sal,mat0
    `);
   s.fragmentShader='uniform vec3 sdW,scW;uniform float uNn;varying vec3 vCo;varying float vY;varying vec3 vW;\n'+s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=vCo;').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
    .replace('#include <emissivemap_fragment>','{float cj=max(dot(normalize(vW-cameraPosition),sdW),0.);totalEmissiveRadiance+=vCo*scW*vY*vY*(.1+.9*pow(cj,4.))*mix(1.,.2,smoothstep(.5,1.1,uNn));}')};
- const o=new T.Mesh(g,m);o.frustumCulled=false;o.receiveShadow=true;return o}
+ // Parts de tarte : celles qui sont derrière la caméra ne sont pas dessinées
+ const NS=cote<60?6:10,S=[...Array(NS)].map(()=>[]),gs=r*2/cote;for(let i=0;i<C.length;i+=2)S[Math.min(NS-1,Math.floor((Math.atan2(C[i+1]+.5,C[i]+.5)/6.28319+.5)*NS))].push(C[i],C[i+1]);
+ return S.map(L=>{const q=new T.InstancedBufferGeometry();for(const k of ['position','normal','br'])q.setAttribute(k,g.attributes[k]);q.setIndex(g.index);q.setAttribute('ce',new T.InstancedBufferAttribute(new Float32Array(L),2));q.instanceCount=L.length/2;let x=0,z=0,R=0;for(let i=0;i<L.length;i+=2){x+=L[i];z+=L[i+1]}x/=L.length/2;z/=L.length/2;for(let i=0;i<L.length;i+=2)R=Math.max(R,Math.hypot(L[i]-x,L[i+1]-z));q.boundingSphere=new T.Sphere(new T.Vector3(),(R+1)*gs+r*.1+1);
+  const o=new T.Mesh(q,m);o.receiveShadow=true;o.matrixAutoUpdate=false;o.suit=p=>q.boundingSphere.center.set(p.x+x*gs,p.y,p.z+z*gs);return o})}
 
 // ---------- Mur de cendres ----------
 export function mur(uT){const uR={value:300};const m=new T.Mesh(new T.CylinderGeometry(1,1,1,96,1,true),new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,uniforms:{...U,T:uT,R:uR},
@@ -129,13 +132,14 @@ export function mur(uT){const uR={value:300};const m=new T.Mesh(new T.CylinderGe
 // ---------- Feuillage : touffes de feuilles découpées posées sur la couronne ----------
 let FE=null;export function feuille(){if(FE)return FE;const S=256,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.clearRect(0,0,S,S);for(let i=0;i<34;i++){const a=i*2.4,q=Math.sqrt((i+.5)/34)*92,l=30+hs(i,3,1)*16,g=120+hs(i,5,1)*120|0;x.save();x.translate(S/2+Math.cos(a)*q,S/2+Math.sin(a)*q);x.rotate(a+(hs(i,7,1)-.5)*1.5);x.beginPath();x.moveTo(-l*.5,0);x.quadraticCurveTo(0,-l*.42,l*.62,0);x.quadraticCurveTo(0,l*.42,-l*.5,0);const d=x.createLinearGradient(-l*.5,0,l*.6,0);d.addColorStop(0,`rgb(${g*.55|0},${g*.55|0},${g*.55|0})`);d.addColorStop(1,`rgb(${g},${g},${g})`);x.fillStyle=d;x.fill();x.strokeStyle='rgba(255,255,255,.22)';x.lineWidth=1.6;x.beginPath();x.moveTo(-l*.45,0);x.lineTo(l*.5,0);x.stroke();x.restore()}
  FE=new T.CanvasTexture(c);FE.anisotropy=4;return FE}
-export function feuillage(g,{n,t,y0,r0=0,teintes}){const P=g.attributes.position,X=g.index?g.index.array:[...Array(P.count).keys()],A=[],a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),m=new T.Vector3(),o=new T.Vector3(),ab=new T.Vector3(),ac=new T.Vector3();let tot=0,cx=0,cy=0,cz=0,hi=-9;
+// loin : couronne allégée, touffes moins nombreuses et plus larges
+export function feuillage(g,{n,t,y0,r0=0,teintes,loin=false}){const P=g.attributes.position,X0=g.index?g.index.array:[...Array(P.count).keys()],nn=g.userData.n,X=nn?X0.slice(0,nn[0]):X0,XL=nn?X0.slice(nn[0]):X0,A=[],a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),m=new T.Vector3(),o=new T.Vector3(),ab=new T.Vector3(),ac=new T.Vector3();let tot=0,cx=0,cy=0,cz=0,hi=-9;
  for(let i=0;i<X.length;i+=3){a.fromBufferAttribute(P,X[i]);b.fromBufferAttribute(P,X[i+1]);c.fromBufferAttribute(P,X[i+2]);m.copy(a).add(b).add(c).divideScalar(3);if(m.y<y0||Math.hypot(m.x,m.z)<r0&&m.y<y0*1.4)continue;const s=ab.subVectors(b,a).cross(ac.subVectors(c,a)).length()/2;tot+=s;cx+=m.x*s;cy+=m.y*s;cz+=m.z*s;hi=Math.max(hi,m.y);A.push([tot,a.clone(),b.clone(),c.clone(),ab.clone().normalize()])}
  if(!A.length)return g;cx/=tot;cy/=tot;cz/=tot;const O={position:[],normal:[],color:[],glow:[],atl:[]},I=[],n0=P.count,C=teintes.map(h=>new T.Color(h)),u=new T.Vector3(),w=new T.Vector3(),k=new T.Color();
  for(let i=0;i<n;i++){const f=(i+hs(i,1,6))/n*tot,q=A.find(e=>e[0]>=f)||A.at(-1);let r1=hs(i,2,6),r2=hs(i,3,6);if(r1+r2>1){r1=1-r1;r2=1-r2}m.copy(q[1]).addScaledVector(ab.subVectors(q[2],q[1]),r1).addScaledVector(ac.subVectors(q[3],q[1]),r2);o.set(m.x-cx,(m.y-cy)*1.25+.25,m.z-cz).normalize().lerp(q[4],.25).normalize();m.addScaledVector(o,-t*.12+hs(i,8,6)*t*.2);
   // carte presque à plat sur la couronne, penchée au hasard
   w.copy(o).add(new T.Vector3(hs(i,4,6)-.5,hs(i,5,6)-.5,hs(i,6,6)-.5).multiplyScalar(1.5)).normalize();u.set(hs(i,7,6)-.5,hs(i,9,6)-.5,hs(i,10,6)-.5).cross(w).normalize();const v=w.clone().cross(u),d=t*(.75+.5*hs(i,11,6)),h=Math.max(0,Math.min(1,(m.y-y0)/(hi-y0)));k.copy(C[0]).lerp(C[1],h*.8+hs(i,12,6)*.25).multiplyScalar(.8+.4*hs(i,13,6));
   for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]]){O.position.push(m.x+(u.x*x+v.x*y)*d,m.y+(u.y*x+v.y*y)*d,m.z+(u.z*x+v.z*y)*d);O.normal.push(o.x,o.y,o.z);O.color.push(k.r,k.g,k.b);O.glow.push(0);O.atl.push(x*.5+.5,y*.5+.5,3)}const e=n0+i*4;I.push(e,e+1,e+2,e,e+2,e+3)}
- const N_=new T.BufferGeometry();for(const [q,z] of [['position',3],['normal',3],['color',3],['glow',1],['atl',3]]){const s0=g.attributes[q],F=new Float32Array(n0*z+O[q].length);if(s0)F.set(s0.array.subarray?s0.array.subarray(0,n0*z):s0.array);F.set(O[q],n0*z);N_.setAttribute(q,new T.BufferAttribute(F,z))}N_.setIndex([...X,...I]);return N_}
+ const N_=new T.BufferGeometry();for(const [q,z] of [['position',3],['normal',3],['color',3],['glow',1],['atl',3]]){const s0=g.attributes[q],F=new Float32Array(n0*z+O[q].length);if(s0)F.set(s0.array.subarray?s0.array.subarray(0,n0*z):s0.array);F.set(O[q],n0*z);N_.setAttribute(q,new T.BufferAttribute(F,z))}return deux(N_,[...(loin?XL:X),...I],[...XL,...I])}
 // Ombre découpée des feuilles
 export function ombreFeuilles(vent){const m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide});m.onBeforeCompile=s=>{s.uniforms.fE={value:feuille()};s.vertexShader='attribute vec3 atl;varying vec3 vA;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvA=atl;');s.fragmentShader='varying vec3 vA;uniform sampler2D fE;\n'+s.fragmentShader.replace('void main() {','void main() {if(vA.z>2.5&&texture2D(fE,vA.xy).a<.5)discard;')};return m}

@@ -39,7 +39,7 @@ export const brancher=s=>Object.assign(s.uniforms,{uH:HEURE,fA:{value:uA},fB:{va
 // Fonctions et corps greffés dans la matière des personnages (bq : bruit 2D, vL : point local, tq : plan dominant)
 export const TETE=`varying vec4 vX;uniform float uH;uniform vec3 fA[${N}],fB[${N}];uniform float fK[${N}];
 float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float v3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float v3(vec3 x){return b3v(x);}
 float f3(vec3 p){return v3(p)*.53+v3(p*2.1+3.1)*.29+v3(p*4.3+7.7)*.18;}
 vec3 cel(vec3 x){vec3 b=floor(x-.5),q=x-b;float a=9.,c=9.,id=0.;for(int k=0;k<8;k++){vec3 o=vec3(float(k&1),float((k>>1)&1),float((k>>2)&1));float h=h3(b+o+.37);vec3 r=o+vec3(h,fract(h*37.7),fract(h*91.3))*.8+.1-q;float d=dot(r,r);if(d<a){c=a;a=d;id=h;}else if(d<c)c=d;}return vec3(sqrt(a),sqrt(c),id);}
 vec3 xE=vec3(0.);\n`;

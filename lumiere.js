@@ -1,10 +1,10 @@
 // Lumière : image calculée en haute dynamique, occlusion dans les recoins, rayons de soleil volumétriques, ombres de nuages,
 // halo des sources vives, brume éclairée, courbe de film et étalonnage selon l'heure.
-import * as T from './three.module.min.js';import {REFLET} from './ciel.js';
+import * as T from './three.module.min.js';import {REFLET} from './ciel.js';import {BRUITS,GN2} from './fluide.js';
 const HF=T.HalfFloatType,VS='varying vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',tri=new T.BufferGeometry();tri.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
 const cam=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(tri);quad.frustumCulled=false;const sc=new T.Scene();sc.add(quad);
 const pass=(f,un)=>new T.ShaderMaterial({vertexShader:VS,fragmentShader:f,uniforms:un,depthTest:false,depthWrite:false,toneMapped:false});
-const BRUIT='float hh(vec2 p){return fract(sin(dot(mod(p,289.),vec2(127.1,311.7)))*43758.5);}float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+1.),f.x),f.y);}\n';
+const BRUIT=GN2+'float nn(vec2 p){return b2v(p);}\n';
 const PROF='uniform sampler2D tD;uniform vec4 pj;float zv(vec2 q){float d=texture2D(tD,q).x;return pj.z*pj.w/((pj.w-pj.z)*d-pj.w);}vec3 vp(vec2 q){float z=zv(q);return vec3((q*2.-1.)*-z/pj.xy,z);}\n';
 // Ombres en deux étages : une carte fine autour du joueur, une carte large jusqu'au loin (deuxième soleil, sans lumière propre)
 {const C=T.ShaderChunk,a='directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';let k='lights_fragment_begin',q=C[k];const i=q.indexOf('DirectionalLight directionalLight;');let h=q.slice(0,i),f=q.slice(i);
@@ -31,7 +31,7 @@ const mAO=pass(`varying vec2 u;${PROF}${BRUIT}uniform mat4 cw,sm;uniform sampler
    ao=clamp(1.-s*3.1/(pow(R,6.)*11.)*R,0.,1.);ao=mix(ao,1.,smoothstep(40.,75.,L));}
   float D=min(length(P),46.),v=0.;if(ks>0.){for(int i=0;i<12;i++){float k=(float(i)+ig)/12.;vec3 w=O+rd*D*k*k;v+=jour(w)*(1.-.75*nuage(w))*2.*k;}v=v/12.*(1.-exp(-D*.035));}
   float cl=1.;if(L<700.&&nb>.5){float e=jour(wp);cl=1.-nuage(wp)*e;}
-  gl_FragColor=vec4(ao,v,cl,1.);}`,{tD,pj,cw,sd,t,sm:{value:new T.Matrix4()},tS:{value:null},px:{value:new T.Vector2()},om:{value:0},ks:{value:1},nb:{value:1}});
+  gl_FragColor=vec4(ao,v,cl,1.);}`,{tD,pj,cw,sd,t,sm:{value:new T.Matrix4()},tS:{value:null},px:{value:new T.Vector2()},om:{value:0},ks:{value:1},nb:{value:1},b2_x:BRUITS.b2_x});
 const mFl=pass(`varying vec2 u;${PROF}uniform sampler2D tA;uniform vec2 d;void main(){float z=zv(u),w=.2;vec3 c=texture2D(tA,u).rgb*w;for(int i=-3;i<=3;i++){if(i==0)continue;vec2 q=u+d*float(i);float k=exp(-float(i*i)*.12)*.2*max(0.,1.-abs(zv(q)-z)/(.09+abs(z)*.035));c+=texture2D(tA,q).rgb*k;w+=k;}gl_FragColor=vec4(c/w,1.);}`,{tD,pj,tA:{value:null},d:{value:new T.Vector2()}});
 const mBa=pass('varying vec2 u;uniform sampler2D tA;uniform vec2 px;uniform float s;void main(){vec3 c=vec3(0.);float w=0.;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,i==0||i==2?-1.:1.)*px;vec3 a=min(texture2D(tA,u+o).rgb,vec3(24.));float k=1.;if(s>0.){float m=max(a.r,max(a.g,a.b)),q=clamp(m-s+.3,0.,.6);a*=max(q*q/1.2,m-s)/max(m,.001);k=1./(1.+m*.6);}c+=a*k;w+=k;}gl_FragColor=vec4(max(c/w,0.),1.);}',{tA:{value:null},px:{value:new T.Vector2()},s:{value:0}});
 const mMo=pass('varying vec2 u;uniform sampler2D tA,tB;uniform vec2 px;uniform float k;void main(){vec3 c=vec3(0.);for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)c+=texture2D(tA,u+vec2(i,j)*px).rgb*(i==0?2.:1.)*(j==0?2.:1.)/16.;gl_FragColor=vec4(texture2D(tB,u).rgb+c*k,1.);}',{tA:{value:null},tB:{value:null},px:{value:new T.Vector2()},k:{value:1}});
@@ -53,7 +53,11 @@ export function init(r){ren=r;const g=r.getContext();ok=!!(g.getExtension('EXT_c
 // n : 0 rendu direct, 1 halo et étalonnage, 2 tout
 export function niveau(n){n=ok?n:0;if(n==niv)return;niv=n;W=0;if(!n)jette()}
 export const actuel=()=>niv;
-function taille(){const v=ren.getDrawingBufferSize(new T.Vector2());if(v.x==W&&v.y==H_&&A)return;jette();W=v.x;H_=v.y;const o={type:HF,depthBuffer:false,generateMipmaps:false};A=new T.WebGLRenderTarget(W,H_,{type:HF,samples:W*H_>5e6?2:4,depthTexture:new T.DepthTexture(W,H_,T.UnsignedIntType)});tD.value=A.depthTexture;let w=W>>1,h=H_>>1;if(niv>1){Rf=new T.WebGLRenderTarget(w,h,{...o,minFilter:T.NearestFilter,magFilter:T.NearestFilter});RF.rT.value=Rf.texture;D1=new T.WebGLRenderTarget(w,h,o);D2=new T.WebGLRenderTarget(w,h,o)}for(let i=0;i<(niv>1?6:5)&&Math.min(w,h)>7;i++){B.push(new T.WebGLRenderTarget(w,h,o),new T.WebGLRenderTarget(w,h,o));w>>=1;h>>=1}}
+// Adoucissement des bords : 4 points, ou 2 sur un appareil modeste
+let ech=4;export function bords(n){if(n==ech)return;ech=n;W=0}
+// Prépare les matières pour la même cible que le rendu réel
+export function preparer(scene,c){const r=ren.getRenderTarget();if(niv){taille();ren.setRenderTarget(A)}const p=ren.compileAsync(scene,c);ren.setRenderTarget(r);return p}
+function taille(){const v=ren.getDrawingBufferSize(new T.Vector2());if(v.x==W&&v.y==H_&&A)return;jette();W=v.x;H_=v.y;const o={type:HF,depthBuffer:false,generateMipmaps:false};A=new T.WebGLRenderTarget(W,H_,{type:HF,samples:Math.min(ech,W*H_>5e6?2:4),depthTexture:new T.DepthTexture(W,H_,T.UnsignedIntType)});tD.value=A.depthTexture;let w=W>>1,h=H_>>1;if(niv>1){Rf=new T.WebGLRenderTarget(w,h,{...o,minFilter:T.NearestFilter,magFilter:T.NearestFilter});RF.rT.value=Rf.texture;D1=new T.WebGLRenderTarget(w,h,o);D2=new T.WebGLRenderTarget(w,h,o)}for(let i=0;i<(niv>1?6:5)&&Math.min(w,h)>7;i++){B.push(new T.WebGLRenderTarget(w,h,o),new T.WebGLRenderTarget(w,h,o));w>>=1;h>>=1}}
 const joue=(m,c)=>{quad.material=m;ren.setRenderTarget(c);ren.render(sc,cam)};
 export function rendre(scene,c,sun,tps){if(!niv){ren.render(scene,c);return}const ai=ren.info.autoReset;ren.info.autoReset=false;ren.info.reset();taille();const ac=ren.autoClear;ren.setRenderTarget(A);ren.clear();ren.render(scene,c);info={calls:ren.info.render.calls,triangles:ren.info.render.triangles};const sa=ren.shadowMap.autoUpdate;ren.shadowMap.autoUpdate=false;ren.autoClear=false;
   const e=c.projectionMatrix.elements;pj.value.set(e[0],e[5],c.near,c.far);cw.value.copy(c.matrixWorld);t.value=tps;sd.value.copy(sun.position).sub(sun.target.position).normalize();G.sc.value.copy(sun.color);

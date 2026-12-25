@@ -30,7 +30,7 @@ function plantes(i,j){const k=i*4096+j;let o=memo.get(k);if(o!==undefined)return
    else if(kd==1){if(e<.045)n='galets';else if(e<.07)n='buisson',t*=.7,c=0xf2e2a0}
    else if(kd==2){if(e<.2)n=e<.13?'galets':'fougere'}
    else if(kd==0){const r=X.region(x,z);if(h<2.1&&e<.4)n='roseaux';else if(d>.6&&e<.55)n='fleurs'+(hs(Math.floor(i/5),Math.floor(j/5),7)*3|0);else if(d<.25&&e<.34)n=e<.24?'fougere':'champis';else if(e<.16)n=e<.06?'buisson':e<.11?'fougere':'fleurs'+(hs(i,j,8)*3|0);if(r==2&&n&&!n.startsWith('fle')&&n!='champis')c=0xffc070}
-   if(n)o={n,x,y:h-.03,z,c,mx:new T.Matrix4().compose(new T.Vector3(x,h-.03,z),new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),hs(i,j,9)*6),new T.Vector3(t,t,t))}}
+   if(n)o={n,x,y:h-.03,z,co:c==null?null:new T.Color(c),mx:new T.Matrix4().compose(new T.Vector3(x,h-.03,z),new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),hs(i,j,9)*6),new T.Vector3(t,t,t))}}
   if(memo.size>9000)memo.clear();memo.set(k,o);return o}
 export function semer(p){if(hyp(p.x-ax,p.z-az)<5)return;ax=p.x;az=p.z;const R=X.touch?30:48,n=Math.ceil(R/G),a=Math.round(ax/G),b=Math.round(az/G),L={};for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){if(i*i+j*j>n*n)continue;const o=plantes(a+i,b+j);if(o)(L[o.n]??=[]).push(o)}X.planter(L)}
 export function oublier(){memo.clear();ax=1e4}
