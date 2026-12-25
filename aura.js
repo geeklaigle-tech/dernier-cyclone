@@ -17,7 +17,7 @@ const F={
  7:{t:'Tenue changée en or liquide, voile de lumière',r:3,k:1,c:[0xffb428,0xfff0b8],so:[1,.75],vo:[.5,0xff9a18,0xffe6a0],ru:{n:2,r:.62,h:[.15,1.75],w:.15,v:1.5,l:3.6,c:[0xff9c14,0xffeeb8],a:.85},em:[e(TR,[0xffc040,0xffe8a8,0xff9a20],46,'tour',.013,2.3,{sw:1.5,up:.3,cu:.35}),e(TR,[0xfff4d0],7,'mains',.017,1.2,{up:.35,cu:.4})]},
  13:{t:'Corps qui se dissout en brume, flammes froides',r:3,k:2,c:[0x58b0ff,0xdcf4ff],so:[2,.9],vo:[.42,0x2f78d8,0xb8e4ff],ru:{n:2,r:.6,h:[.05,1.4],w:.2,v:-.9,l:3.6,c:[0x3a7ad8,0xc8ecff],a:.5},em:[e(FU,[0x34507c,0x4e6fa4,0x22365c],20,'sol',.52,3,{a:.5,up:.12,sw:.6,add:.25}),e(FL,[0x3f9cff],13,'mains',.15,.7,{up:.55,cu:.25,a:.85}),e(TR,[0x90d0ff,0xe0f6ff],26,'tour',.012,2.6,{sw:-.8,up:.18,cu:.4})],lu:[['tete',-.075,1.71,-.2,.15,0xbfe8ff],['tete',.075,1.71,-.2,.15,0xbfe8ff]]},
  15:{t:'Étoffe de nacre vivante, pétales et soie de corail',r:3,k:3,c:[0xff6a90,0xffe0a0],so:[1,.7],vo:[.34,0xff3a70,0xffc890],ru:{n:3,r:.64,h:[.2,1.75],w:.17,v:1.1,l:3.8,c:[0xff4a78,0xffd8b0],a:.75},em:[e(PE,[0xff8078,0xffb0a0,0xff6070],6,'tour',.05,3.2,{sw:1,up:-.05,cu:.4}),e(TR,[0xffa0b0,0xffe0a8],44,'tour',.012,2.4,{sw:1.2,up:.24,cu:.35})]},
- 20:{t:'Roche en fusion, tempête et foudre',r:3,k:4,c:[0xff5a10,0xffd070],so:[3,1],vo:[.5,0xe03808,0xffb040],arc:{n:3,p:.45,c:0xffb050},ru:{n:3,r:.5,h:[.05,2],w:.16,v:3,l:2.8,ev:.6,c:[0xff4a08,0xffd890],a:.7},em:[e(TR,[0xff7a20,0xffc050,0xff4a10],60,'tour',.014,1.8,{sw:2.2,up:.55,cu:.5}),e(FU,[0x1c1014,0x2c1716],12,'sol',.5,2.2,{a:.6,up:.14,sw:1.6})]}};
+ 20:{t:'Roche en fusion et foudre',r:3,k:4,c:[0xff5a10,0xffd070],arc:{n:3,p:.45,c:0xffb050},em:[]}};
 export const effet=i=>F[i]?.t||'',rang=i=>F[i]?F[i].r||1:0;
 
 // ---------- Matière animée ----------
@@ -55,7 +55,7 @@ if(xk>.5&&xi>0){vec3 a=fA[xi],b=fB[xi];float m=vX.y,tt=vX.z>.5?0.:1.,F3=xN>2.5?1
 }\n`;
 // Après l'éclairage : contour et reflet qui passe
 export const APRES=`if(xi>0&&xN>.5){vec3 a=fA[xi],b=fB[xi];outgoingLight+=xE;float up=.5+.5*nW.y;outgoingLight+=a*pow(f1,3.2)*(.35+.65*up)*(xN<1.5?.16:xN<2.5?.38:.6);
- float s=fract(uH*(xN<1.5?.16:.22)-vL.y*.42-vL.x*.16),ba=pow(max(0.,1.-abs(s-.5)*(xN<1.5?16.:11.)),3.);outgoingLight+=mix(b,vec3(1.),.3)*ba*(.05+.5*f1+.35*me)*(xN<1.5?.5:.75);}\n`;
+ float s=fract(uH*(xN<1.5?.16:.22)-vL.y*.42-vL.x*.16),ba=pow(max(0.,1.-abs(s-.5)*(xN<1.5?16.:11.)),3.);outgoingLight+=mix(b,vec3(1.),.3)*ba*(.05+.5*f1+.35*me)*(xk>3.5?0.:xN<1.5?.5:.75);}\n`;
 
 // ---------- Particules, voiles, rubans, sol ----------
 const BR='float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}float fb(vec2 p){return n2(p)*.5+n2(p*2.03+5.1)*.27+n2(p*4.1+9.7)*.15+n2(p*8.3)*.08;}';
@@ -134,7 +134,7 @@ export function systeme(scene,NP=700,postes=6){
   const AR=[['dA0','ep1'],['dA1','ep0'],['dA0','r'],['dA1','l'],['ep1','l'],['ep0','r']];
   const pt=(o,n,d)=>(n=='ep0'||n=='ep1'?d.set(n=='ep0'?.3:-.3,1.36,0).applyMatrix4(o.body.matrixWorld):n=='l'||n=='r'?d.set(0,rr(-.12,.1),-.08).applyMatrix4(o[n].children[0].children[0].matrixWorld):d.set(0,-.33,0).applyMatrix4(o.dA[+n[2]].children[0].matrixWorld));
   function place(q,o,f,t,k,d,dt){const s=d.s,r=f.r||1,b=o.fxP;q.G.visible=true;const vs=k*cl(1-(d.haut||0)*.9,0,1);
-    q.so.visible=vs>.02;{const u=q.so.material.uniforms,E=(r>2?1.35:.95)*s;u.s.value=f.so[0];u.t.value=t;u.a.value=vs*f.so[1];u.c1.value.set(f.c[0]);u.c2.value.set(f.c[1]);q.so.position.set(b.x,(d.y??b.y)+.045,b.z);q.so.scale.set(E,E,1);q.so.quaternion.setFromUnitVectors(UP,d.n||nS.set(0,1,0))}
+    q.so.visible=!!f.so&&vs>.02;if(f.so){const u=q.so.material.uniforms,E=(r>2?1.35:.95)*s;u.s.value=f.so[0];u.t.value=t;u.a.value=vs*f.so[1];u.c1.value.set(f.c[0]);u.c2.value.set(f.c[1]);q.so.position.set(b.x,(d.y??b.y)+.045,b.z);q.so.scale.set(E,E,1);q.so.quaternion.setFromUnitVectors(UP,d.n||nS.set(0,1,0))}
     q.vo.visible=!!f.vo;if(f.vo){const u=q.vo.material.uniforms;u.t.value=t;u.a.value=f.vo[0]*k*(d.ra??1);u.c1.value.set(f.vo[1]);u.c2.value.set(f.vo[2]);q.vo.position.copy(b);q.vo.scale.setScalar(s*.98)}
     q.ru.forEach((m,i)=>{const w=f.ru;m.visible=!!w&&i<w.n&&k>.03;if(!m.visible)return;const v=m.material.uniforms;v.t.value=t;v.ph.value=i*6.2832/w.n;v.a.value=Math.min(1,k)*w.a;v.R.value=w.r;v.ev.value=w.ev||0;v.w.value=w.w;v.v.value=w.v;v.l.value=w.l;v.h.value.set(...w.h);v.c1.value.set(w.c[0]);v.c2.value.set(w.c[1]);m.position.copy(b);m.scale.setScalar(s)});
     q.ar.forEach((m,i)=>{const w=f.arc,u=m.material.uniforms;m.visible=!!w&&i<w.n;if(!m.visible)return;q.z[i]-=dt;if(q.z[i]<-w.p*2.2*(.3+u.s.value%1)||q.z[i]<-9){q.z[i]=rr(.1,.2);const [a,c]=AR[R()*AR.length|0];pt(o,a,u.A0.value);pt(o,c,u.B0.value);u.s.value=R()*90;u.c1.value.set(w.c)}else if(q.z[i]>0&&R()<dt*14)u.s.value+=.35;const z=q.z[i];u.a.value=z>0?Math.min(1,z*14)*k*(.6+.4*S(z*190)):0;if(u.a.value<=0)m.visible=false})}
