@@ -1,5 +1,6 @@
 // Effets des tenues. Trois couches : matière animée du costume, particules prises dans un même courant, voiles et lumière au sol.
-// Réservés aux tenues or : le costume se transforme et l'air bouge autour. Les autres raretés n'ont aucun effet.
+// Réservés aux tenues or : le costume se transforme et l'air bouge autour. 
+// Exceptions : Épave garde les siens, et les tenues poisson (pa) leurs particules seules, sans lumière ni matière animée.
 import * as T from './three.module.min.js';
 const S=Math.sin,C=Math.cos,R=Math.random,PI=Math.PI,rr=(a,b)=>a+(b-a)*R(),cl=(v,a,b)=>v<a?a:v>b?b:v,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),col=v=>new T.Color(v);
 export const HEURE={value:0};
@@ -8,6 +9,11 @@ const TR=0,BU=1,FU=2,FL=3,PE=4,PL=5,EC=6;
 // g genre, c couleurs, n débit, d'où (mains, pieds, corps, sol, tour, main), z taille, l durée, up montée, cu remous, sw rotation autour du corps, gr poids, a opacité, add lumière (1) ou matière (0)
 const e=(g,c,n,src,z,l,o)=>({g,c:c.map(col),n,src,z,l,up:.25,cu:.25,sw:0,gr:0,a:1,add:g==FU||g>3?0:1,...o});
 const F={
+ 5:{t:'Lueurs flottantes des grands fonds',pa:1,r:2,k:0,c:[0x50ffe0,0x4aa8ff],em:[e(TR,[0x60ffe4,0x6ab8ff,0xd0fff6],26,'corps',.012,3,{up:.06,cu:.32}),e(FU,[0x0c2c38],4,'sol',.4,2.6,{a:.4,up:.05,sw:.3})]},
+ 12:{t:'Étincelles électriques',pa:1,r:2,k:0,c:[0xb4ff4a,0xe8ffc0],em:[e(TR,[0xc0ff50,0x80ffb0],18,'corps',.012,.9,{cu:.9,up:.2})]},
+ 17:{t:'Bulles irisées',pa:1,r:1,k:0,c:[0xffd080,0xffffff],em:[e(BU,[0xfff0d0],2.6,'corps',.065,2.8,{up:.38}),e(TR,[0xffd890],5,'corps',.011,2)]},
+ 18:{t:'Feux follets et corps spectral',r:2,k:2,c:[0x4affb0,0xd0ffe8],so:[2,.5],em:[e(FL,[0x40e8a0],5,'mains',.13,.9,{up:.5,cu:.2,a:.75}),e(FU,[0x16463a,0x1f5a48],6,'sol',.42,2.4,{a:.4,up:.08,sw:.4,add:.35}),e(TR,[0x70ffc4],10,'corps',.012,2.2,{cu:.35})]},
+ 19:{t:'Écailles irisées et courant marin',pa:1,r:2,k:0,c:[0x40f0f0,0xffe08a],em:[e(EC,[0x7ae8e0,0xffd878],2.2,'tour',.034,2.6,{sw:.9,up:.08}),e(TR,[0x7af4f0,0xffe6a0],16,'corps',.011,2.4,{sw:.7})]},
  7:{t:'Tenue changée en or liquide, voile de lumière',r:3,k:1,c:[0xffb428,0xfff0b8],so:[1,.75],vo:[.5,0xff9a18,0xffe6a0],ru:{n:2,r:.62,h:[.15,1.75],w:.15,v:1.5,l:3.6,c:[0xff9c14,0xffeeb8],a:.85},em:[e(TR,[0xffc040,0xffe8a8,0xff9a20],46,'tour',.013,2.3,{sw:1.5,up:.3,cu:.35}),e(TR,[0xfff4d0],7,'mains',.017,1.2,{up:.35,cu:.4})]},
  13:{t:'Corps qui se dissout en brume, flammes froides',r:3,k:2,c:[0x58b0ff,0xdcf4ff],so:[2,.9],vo:[.42,0x2f78d8,0xb8e4ff],ru:{n:2,r:.6,h:[.05,1.4],w:.2,v:-.9,l:3.6,c:[0x3a7ad8,0xc8ecff],a:.5},em:[e(FU,[0x34507c,0x4e6fa4,0x22365c],20,'sol',.52,3,{a:.5,up:.12,sw:.6,add:.25}),e(FL,[0x3f9cff],13,'mains',.15,.7,{up:.55,cu:.25,a:.85}),e(TR,[0x90d0ff,0xe0f6ff],26,'tour',.012,2.6,{sw:-.8,up:.18,cu:.4})],lu:[['tete',-.075,1.71,-.2,.15,0xbfe8ff],['tete',.075,1.71,-.2,.15,0xbfe8ff]]},
  15:{t:'Étoffe de nacre vivante, pétales et soie de corail',r:3,k:3,c:[0xff6a90,0xffe0a0],so:[1,.7],vo:[.34,0xff3a70,0xffc890],ru:{n:3,r:.64,h:[.2,1.75],w:.17,v:1.1,l:3.8,c:[0xff4a78,0xffd8b0],a:.75},em:[e(PE,[0xff8078,0xffb0a0,0xff6070],6,'tour',.05,3.2,{sw:1,up:-.05,cu:.4}),e(TR,[0xffa0b0,0xffe0a8],44,'tour',.012,2.4,{sw:1.2,up:.24,cu:.35})]},
@@ -17,7 +23,7 @@ export const effet=i=>F[i]?.t||'',rang=i=>F[i]?F[i].r||1:0;
 // ---------- Matière animée ----------
 // fx : numéro de tenue, force locale (extrémités, bas de cape), tête, niveau
 const hyp=(a,b)=>{const t=cl((b[0]-a)/(b[0]-b[1]),0,1);return t*t*(3-2*t)};
-export function lueur(g,i,p){const f=F[i],P=g.attributes.position,n=P?.count;if(!f||!n)return g;const q=new Uint8Array(n*4),r=rang(i)*85;for(let k=0;k<n;k++){const y=P.getY(k),z=P.getZ(k);let m=0;
+export function lueur(g,i,p){const f=F[i],P=g.attributes.position,n=P?.count;if(!f||f.pa||!n)return g;const q=new Uint8Array(n*4),r=rang(i)*85;for(let k=0;k<n;k++){const y=P.getY(k),z=P.getZ(k);let m=0;
   if(p=='shin')m=hyp(y,[.02,-.24])*.75;else if(p=='foot')m=.95;else if(p=='thigh')m=hyp(y,[-.24,-.44])*.2;else if(p=='fA'||p=='fL')m=.25+.75*hyp(y,[.0,-.2]);else if(p=='uA')m=hyp(y,[-.1,-.34])*.25;else if(p=='body')m=z>.13&&y<1.2?hyp(y,[1.15,.35]):hyp(y,[.95,.7])*.12;
   if(i==13&&(p=='fA'||p=='fL'))m*=.62;q[k*4]=i;q[k*4+1]=m*255;q[k*4+2]=p=='head'?255:0;q[k*4+3]=r}g.setAttribute('fx',new T.BufferAttribute(q,4,true));return g}
 const N=22,uA=[...Array(N)].map((_,i)=>F[i]?col(F[i].c[0]):col(0)),uB=[...Array(N)].map((_,i)=>F[i]?col(F[i].c[1]):col(0)),uK=[...Array(N)].map((_,i)=>F[i]?.k||0);
@@ -139,7 +145,7 @@ export function systeme(scene,NP=700,postes=6){
     // Ld : [{o, k force, v vitesse, s échelle, y sol, n pente, haut hauteur au-dessus du sol, ra force du voile, vel}]
     maj(dt,t,Ld,cam){HEURE.value=t%1e3;cam.getWorldPosition(cam0);let ip=0;nf=0;for(const d of Ld){const o=d.o,f=F[o.look];if(!f||d.k<=.02)continue;const s=d.s||1;(o.fxP??=V()).copy(o.g.position);if(d.bas!=null)o.fxP.y=d.bas;o.fxE=f.ru?.ev||0;o.g.updateWorldMatrix(true,true);const r=f.r||1,z=1+cl((d.v||0)/7,0,1)*(r-1)*.35;
         for(const E of f.em){E.id??=Symbol();const q=(o.fxD??={});q[E.id]=(q[E.id]??R())+E.n*z*d.k*dt;while(q[E.id]>=1){q[E.id]--;nait(E,o,o.fxP,s,Math.min(1,.4+d.k*.6),d.vel?.x||0,d.vel?.z||0)}}
-        if(r>1&&ip<POS.length)place(POS[ip++],o,f,t,d.k,{...d,s},dt);
+        if(r>1&&!f.pa&&ip<POS.length)place(POS[ip++],o,f,t,d.k,{...d,s},dt);
         if(f.lu)for(const l of f.lu)point(o,l,Math.min(1,d.k),s)}
       for(;ip<POS.length;ip++)POS[ip].G.visible=false;for(let i=nf;i<fixes.length;i++)fixes[i].visible=false;avance(dt,t)},
     eclat(o,n=1){const f=F[o.look];if(!f)return;const r=f.r||1;(o.fxP??=V()).copy(o.g.position);o.g.updateWorldMatrix(true,true);for(const E of f.em)for(let i=0;i<Math.round(E.n*.5*n*(.4+r*.3));i++)nait(E,o,o.fxP,1.05,1,0,0)},
