@@ -17,6 +17,8 @@ const F={
  7:{t:'Tenue changée en or liquide, voile de lumière',r:3,k:1,c:[0xffb428,0xfff0b8],so:[1,.75],vo:[.5,0xff9a18,0xffe6a0],ru:{n:2,r:.62,h:[.15,1.75],w:.15,v:1.5,l:3.6,c:[0xff9c14,0xffeeb8],a:.85},em:[e(TR,[0xffc040,0xffe8a8,0xff9a20],46,'tour',.013,2.3,{sw:1.5,up:.3,cu:.35}),e(TR,[0xfff4d0],7,'mains',.017,1.2,{up:.35,cu:.4})]},
  13:{t:'Corps qui se dissout en brume, flammes froides',r:3,k:2,c:[0x58b0ff,0xdcf4ff],so:[2,.9],vo:[.42,0x2f78d8,0xb8e4ff],ru:{n:2,r:.6,h:[.05,1.4],w:.2,v:-.9,l:3.6,c:[0x3a7ad8,0xc8ecff],a:.5},em:[e(FU,[0x34507c,0x4e6fa4,0x22365c],20,'sol',.52,3,{a:.5,up:.12,sw:.6,add:.25}),e(FL,[0x3f9cff],13,'mains',.15,.7,{up:.55,cu:.25,a:.85}),e(TR,[0x90d0ff,0xe0f6ff],26,'tour',.012,2.6,{sw:-.8,up:.18,cu:.4})],lu:[['tete',-.085,1.715,-.27,.14,0x8fd0ff],['tete',.085,1.715,-.27,.14,0x8fd0ff]]},
  15:{t:'Étoffe de nacre vivante, pétales et soie de corail',r:3,k:3,c:[0xff6a90,0xffe0a0],so:[1,.7],vo:[.34,0xff3a70,0xffc890],ru:{n:3,r:.64,h:[.2,1.75],w:.17,v:1.1,l:3.8,c:[0xff4a78,0xffd8b0],a:.75},em:[e(PE,[0xff8078,0xffb0a0,0xff6070],6,'tour',.05,3.2,{sw:1,up:-.05,cu:.4}),e(TR,[0xffa0b0,0xffe0a8],44,'tour',.012,2.4,{sw:1.2,up:.24,cu:.35})]},
+ 21:{t:'Or liquide sous l’armure, bulles dorées',r:3,k:1,c:[0xffb428,0xfff0b8],so:[1,.7],vo:[.42,0xff9a18,0xffe6a0],ru:{n:2,r:.64,h:[.2,1.8],w:.12,v:-1.2,l:3.4,c:[0xffa820,0xfff0c0],a:.75},em:[e(BU,[0xffe6a0,0xffffff],3,'tour',.06,2.8,{up:.42,sw:.4}),e(TR,[0xffc040,0xffe8a8,0xff9a20],40,'tour',.013,2.3,{sw:-1.2,up:.34,cu:.35})]},
+ 22:{t:'Nacre de corail vivante, étincelles et écailles d’or',r:3,k:3,c:[0xff5a3c,0xffd070],so:[1,.8],vo:[.42,0xff4a28,0xffd890],ru:{n:3,r:.66,h:[.1,1.85],w:.15,v:1.25,l:3.8,c:[0xff4a30,0xffdc90],a:.8},em:[e(EC,[0xffc850,0xff8a5c],4,'tour',.036,2.8,{sw:1.1,up:.14}),e(BU,[0xffd8c0],2,'corps',.06,2.8,{up:.4}),e(TR,[0xff9a60,0xffe8a8,0xff6a40],46,'tour',.013,2.4,{sw:1.4,up:.3,cu:.35})]},
  20:{t:'Roche en fusion et foudre',r:3,k:4,c:[0xff5a10,0xffd070],arc:{n:3,p:.45,c:0xffb050},em:[]}};
 export const effet=i=>F[i]?.t||'',rang=i=>F[i]?F[i].r||1:0;
 
@@ -31,7 +33,7 @@ export function lueur(g,i,p){const f=F[i],P=g.attributes.position,n=P?.count;if(
   if(i==13&&p=='body'&&y>1.02&&Math.hypot(P.getX(k),z*1.3)>.3&&z<.1)m=hyp(y,[1.25,1.07])*.9; // Brume : l'ourlet de la pèlerine se dissout comme la cape
   const po=i==13&&p=='head'&&z>.4;if(po)m=hyp(-z,[-.42,-.62])*.7; // et la pointe de la capuche
   q[k*4]=i;q[k*4+1]=m*255;q[k*4+2]=p=='head'?po?0:255:ti?64:0;q[k*4+3]=r}g.setAttribute('fx',new T.BufferAttribute(q,4,true));return g}
-const N=22,uA=[...Array(N)].map((_,i)=>F[i]?col(F[i].c[0]):col(0)),uB=[...Array(N)].map((_,i)=>F[i]?col(F[i].c[1]):col(0)),uK=[...Array(N)].map((_,i)=>F[i]?.k||0);
+const N=23,uA=[...Array(N)].map((_,i)=>F[i]?col(F[i].c[0]):col(0)),uB=[...Array(N)].map((_,i)=>F[i]?col(F[i].c[1]):col(0)),uK=[...Array(N)].map((_,i)=>F[i]?.k||0);
 export const brancher=s=>Object.assign(s.uniforms,{uH:HEURE,fA:{value:uA},fB:{value:uB},fK:{value:uK}});
 // Fonctions et corps greffés dans la matière des personnages (bq : bruit 2D, vL : point local, tq : plan dominant)
 export const TETE=`varying vec4 vX;uniform float uH;uniform vec3 fA[${N}],fB[${N}];uniform float fK[${N}];
