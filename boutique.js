@@ -64,6 +64,9 @@ function detail(){const a=pick,o=info(a),p=price(a),P=cx.PF,d=$('info'),buy=el('
 export function init(c){cx=c}
 export function open(m){if(!stage)build();if(mode!=m||!shop.open){tab=m=='shop'?'une':m=='pass'?'':'look';pick=null}mode=m;shop.open=true;$('shop').hidden=false;draw()}
 export function close(){shop.open=false;shop.em=-1;seen='';$('shop').hidden=true;cx?.ren.setViewport(0,0,innerWidth,innerHeight)}
+// Portrait d'une tenue, recopié dans un petit canevas (cartes du rival)
+export function portrait(i,c){if(!stage)build();const s=thumb({k:'look',i:i%LOOKS.length}),w=s.width;cx.ren.setViewport(0,0,innerWidth,innerHeight);const k=PORTRAIT[i]||[.29,.1,.42];c.getContext('2d').drawImage(s,w*k[0],w*k[1],w*k[2],w*k[2],0,0,c.width,c.height)}
+const PORTRAIT={};
 export function render(dt){t+=dt;const w=innerWidth,h=innerHeight,v=show(pick),wide=w>h;rest(v);if(!drag&&!v.em)spin+=dt*.35;shop.em=v.em?pick.i:-1;prop.rotation.y=spin;rig.g.rotation.y=spin;if(v.only){rig.arm.position.set(0,1.35,0)}
   if(v.kite||v.all&&rig.kite.visible)rig.g.position.y=v.kite?.55+Math.sin(t*1.4)*.12:0;
   pod.visible=!v.kite;scam.aspect=w/h;scam.fov=32;frameFor(v,scam);if(v.only){scam.position.set(0,1.9,-5.4);scam.lookAt(0,1.78,0)}if(wide)scam.position.z*=h<520?1.26:v.kite||v.only||v.prop?1:1.1;if(!wide){const [z,y]=v.kite?[-34,2.5]:v.all?[-32,2.1]:v.only?[-12.5,1.95]:[-16.5,1.05];scam.position.set(v.kite||v.all?4:0,y+(v.only?.2:1),z);scam.lookAt(0,y,0)}

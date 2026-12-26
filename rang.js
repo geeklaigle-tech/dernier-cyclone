@@ -1,0 +1,34 @@
+// Rang et rival : ce qui se poursuit d'une partie à l'autre. Règles pures d'abord, affichage ensuite.
+export const RANGS=[['Mousse',0],['Matelot',90],['Gabier',270],['Timonier',540],['Bosco',930],['Second',1470],['Capitaine',2190],['Commodore',3120],['Légende du large',4300]].map(([n,p])=>({n,p}));
+const DER=RANGS.length-1,R1=9; // premier titre de rang dans TITLES
+// i = rang, g = galon (0 à 2), f = avancée dans le galon, reste = points avant le suivant
+export function rang(pts){let i=DER;while(pts<RANGS[i].p)i--;if(i==DER)return{i,g:2,f:1,reste:0,pas:DER*3};const a=RANGS[i].p,t=(RANGS[i+1].p-a)/3,g=Math.min(2,Math.floor((pts-a)/t+1e-9));return{i,g,f:(pts-a)/t-g,reste:Math.ceil(a+(g+1)*t-pts-1e-9),pas:i*3+g}}
+// Une mauvaise partie coûte peu, jamais aux deux premiers rangs, et un rang atteint reste acquis
+export function points(pts,{win,place,nb,kills,diff,rival}){const f=place/nb,p=win?60:f<=.1?40:f<=.34?24:f<=.5?12:f<=.75?0:-8,g=Math.round((Math.max(p,0)+Math.min(kills,10)*5+(rival?15:0))*[.7,1,1.3][diff]),n=g+Math.min(p,0),{i}=rang(pts);return Math.max(i<2?Math.max(n,5):n,RANGS[i].p-pts)}
+
+const SUR='Brise-Lames,Sans-Merci,Tranche-Vague,Casse-Coque,Pied-Marin,Mange-Tempête,Œil-de-Verre,Cœur-de-Plomb,Main-de-Fer,Gueule-de-Sel,Dent-de-Requin,Souffle-Court'.split(',');
+export const prime=r=>40+40*r.v+20*Math.min(r.s+r.w,5);
+const naitre=(PF,o,hasard,motif)=>({n:o.n+' '+SUR[hasard()*SUR.length|0],l:o.l,t:o.t,g:o.g,v:Math.min(5,1+Math.floor((PF.rvn|0)/3)),w:0,s:0,m:motif});
+// Après une partie : rang, récompenses, records et rival suivant. Rien de ce qui est possédé n'est jamais retiré.
+export function apres(PF,o,hasard=Math.random){const av=rang(PF.rg|=0),d=points(PF.rg,o);PF.rg+=d;const ap=rang(PF.rg),r={d,av,ap,perles:0,titre:-1};
+  for(let k=(PF.rgm|0)+1;k<=ap.pas;k++){r.perles+=k%3?20:100;if(k%3==0){const t=R1+k/3-1;if(!PF.ownI.includes(t)){PF.ownI.push(t);r.titre=t}}}PF.rgm=Math.max(PF.rgm|0,ap.pas);PF.pearls+=r.perles;
+  const q=PF.rec||{},n={k:o.kills,d:o.degats|0,s:o.temps|0};r.rec={};for(const k in n)r.rec[k]=q[k]!=null&&n[k]>q[k];PF.rec={k:Math.max(q.k|0,n.k),d:Math.max(q.d|0,n.d),s:Math.max(q.s|0,n.s)};
+  if(o.net)return r;const x=PF.rv;
+  if(x&&o.rival){PF.rvn=(PF.rvn|0)+1;PF.rv=naitre(PF,o.tueur||o.autre,hasard,'réclame vengeance');r.rv='neuf'}
+  else if(x){if(o.parRival){x.w++;x.v=Math.min(5,x.v+1);x.m='vous a éliminé'}else{x.s++;x.m='court toujours'}r.rv='suite'}
+  else{PF.rv=naitre(PF,o.tueur||o.autre,hasard,o.tueur?'vous a éliminé':'convoite votre place');r.rv='neuf'}return r}
+
+// ---------- Affichage ----------
+const MET=[['#c3d0d4','#61717a'],['#eba264','#8f4b21'],['#84e6d6','#1f7f77'],['#ffd968','#b9790f'],['#ff8a5c','#b52b1a']];
+export function embleme(i,g){const [a,b]=MET[i==DER?4:i>>1],r=(n,f)=>[...Array(n)].map((_,k)=>f(k,k/n*Math.PI*2)).join(''),haut=i%2||i==DER;
+  const vis=r(8,(k,t)=>`<circle cx="${(32+18.2*Math.sin(t)).toFixed(1)}" cy="${(36+18.2*Math.cos(t)).toFixed(1)}" r="1.7" fill="${b}"/>`),che=i==DER?'<path transform="translate(0 2)" d="M32 22l3.700 7.800 8.500 1-6.300 5.800 1.700 8.400-7.600-4.200-7.600 4.200 1.700-8.400-6.300-5.800 8.500-1z" fill="#ffc83d"/>':[...Array(g+1)].map((_,k)=>`<path d="M24.500 ${(38.500+g*3-k*6).toFixed(1)}l7.500-5 7.500 5" fill="none" stroke="#ffc83d" stroke-width="3.600" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
+  return `<svg viewBox="2 0 60 60" aria-hidden="true"><g stroke="#2b1020" stroke-width="2.600" stroke-linejoin="round">${i>3?`<path d="M15 21C7 20 4 24 3.500 30c3-.5 4 .5 4 2C4 33 3.500 37 5 42c2.500-1.500 4-1 4.500.5C7.500 45 8 49 12 53l6-6zM49 21c8-1 11 3 11.500 9-3-.5-4 .5-4 2 3.500 1 4 5 2.500 10-2.500-1.500-4-1-4.500.5 2 2.500 1.500 6.500-2.500 10.500l-6-6z" fill="${b}"/>`:''}${haut?`<path d="M18 22L14.500 6l9.500 6L32 1.500 40 12l9.500-6L46 22z" fill="${a}"/>`:''}<circle cx="32" cy="36" r="22" fill="${a}"/><circle cx="32" cy="36" r="14.500" fill="#3d1629"/></g>${vis}${che}</svg>`}
+const el=(n,c,x)=>{const e=document.createElement(n);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+export const nomRang=r=>RANGS[r.i].n+(r.i==DER?'':' '+['I','II','III'][r.g]);
+const cellule=(tag,c,img,t,s,f)=>{const e=el(tag,c),d=el('div');if(typeof img=='string')e.innerHTML=`<i class="im">${img}</i>`;else{const i=el('i','im');if(img)i.append(img);e.append(i)}d.append(el('strong','',t),el('span','',s));if(f!=null){const b=el('u'),q=el('b');q.style.width=f*100+'%';b.append(q);d.append(b)}e.append(d);return e};
+const portrait=(o,l)=>{const c=el('canvas');c.width=c.height=112;o.portrait(l,c);return c};
+export function carte(PF,o){const r=rang(PF.rg|0),v=PF.rv;return[cellule('div','rg',embleme(r.i,r.g),nomRang(r),r.i==DER?`${PF.rg} points`:`${r.reste} point${r.reste>1?'s':''} avant ${r.g<2?RANGS[r.i].n+' '+['II','III'][r.g]:RANGS[r.i+1].n}`,r.f),v?cellule('div','rv',portrait(o,v.l),v.n,`Votre rival, prime de ${prime(v)} perles`):cellule('div','rv vide','<svg class="ic"><use href="#i-casque"/></svg>','Pas encore de rival','Il viendra après une partie')]}
+// Écran de fin : trois raisons de repartir, avec les barres qui avancent sous les yeux
+export function suite(PF,r,o){const L=[],{av,ap,d}=r,monte=ap.pas>av.pas,c=cellule('div','rg',embleme(ap.i,ap.g),nomRang(ap),(d>=0?'+':'−')+Math.abs(d)+` point${Math.abs(d)>1?'s':''}`+(r.perles?`, +${r.perles} perles`:ap.i==DER?'':`, encore ${ap.reste}`),monte||ap.pas<av.pas?0:av.f);if(monte){c.classList.add('neuf');c.append(el('em','',ap.i>av.i?'Nouveau rang':'Nouveau galon'))}L.push(c);setTimeout(()=>{c.querySelector('u b').style.width=ap.f*100+'%'},650);
+  const n=cellule('button','cn',`<b>${PF.lv}</b>`,o.dus?o.dus>1?`${o.dus} récompenses`:'Une récompense':`Niveau ${PF.lv+1}`,o.dus?'À prendre dans le Carnet':`Encore ${o.besoin-PF.xp} XP : ${o.lot}`,PF.xp/o.besoin);n.onclick=o.carnet;if(o.dus)n.classList.add('neuf');L.push(n);
+  const v=PF.rv;if(v){const e=cellule('div','rv',portrait(o,v.l),v.n,`${v.m[0].toUpperCase()+v.m.slice(1)}. Prime : ${prime(v)} perles`);if(r.rv=='neuf'){e.classList.add('neuf');e.append(el('em','','Nouveau rival'))}L.push(e)}return L}
