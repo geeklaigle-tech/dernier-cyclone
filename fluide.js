@@ -46,10 +46,11 @@ export function dalles(g,GN,n,mat){const G=new T.Group(),X=g.attributes.position
 
 // ---------- Réglage automatique : vise 60 images par seconde, remonte dès que possible ----------
 // Chaque cran retire ce qui se voit le moins. Un cran qui n'apporte rien est rendu : l'appareil est bridé (économie d'énergie), pas débordé.
-export function pilote({crans,applique,garde}){let c=0,s=0,n=0,att=30,av=0,rate=0,sage=0,repos=12,pause=0,sens=0,pz=45;
+export function pilote({crans,applique,garde}){let c=0,s=0,n=0,att=30,av=0,rate=0,sage=0,repos=12,pause=0,sens=0,pz=45,lent=0;
  const va=(k,d)=>{sens=d;c=k;applique(crans[c],c);att=20;s=n=0;garde(c)};
  return{get cran(){return c},depart(k){c=Math.max(0,Math.min(crans.length-1,k|0));if(c)applique(crans[c],c);att=60},attendre(k=40){att=Math.max(att,k);s=n=0},
-  image(dt){if(dt>.25)return;if(att>0){att--;return}s+=dt;n++;if(n<50)return;const m=s/n*1000;s=n=0;pause-=m*.05;
+  // Machine à la peine (plusieurs images de suite au-delà du dixième de seconde) : on descend tout de suite de plusieurs crans
+  image(dt){if(dt>.1&&dt<8){lent+=dt>.25?1:.6;if(lent>=5&&c<crans.length-1){lent=0;va(Math.min(crans.length-1,c+(dt>.25?4:2)),0);return}}else lent=0;if(dt>.25)return;if(att>0){att--;return}s+=dt;n++;if(n<50)return;const m=s/n*1000;s=n=0;pause-=m*.05;
    if(sens>0){sens=0;if(m>av*.95){if(++rate>1&&m>20.5){const k=Math.max(0,c-rate);rate=0;pause=pz;pz=Math.min(pz*3,900);va(k,0);return}}else rate=0}
    if(m>20.5){sage=0;if(sens<0){repos=Math.min(repos*2,240);va(Math.min(crans.length-1,c+1),0);return}if(pause>0||c>=crans.length-1)return;av=m;va(c+1,1)}
    else{sens=0;if(m<17.6&&c>0&&(sage+=m*.05)>repos){sage=0;va(c-1,-1)}}}}}
