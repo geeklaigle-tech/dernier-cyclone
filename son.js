@@ -1,5 +1,5 @@
-// Son de Dernier Cyclone : musique adaptative composée pour le jeu, ambiance et effets, entièrement synthétisés.
-let ac,out,mus,amb,sfx,rev,noise,flt,L={},A={};
+// Son de Dernier Cyclone : musique adaptative composée pour le jeu, ambiance et effets synthétisés ; les danses ont chacune leur morceau.
+let ac,out,lim_,mus,amb,sfx,rev,noise,flt,L={},A={};
 export const live={bar:0,mode:'menu'};
 const R=Math.random,rr=(a,b)=>a+R()*(b-a),hz=m=>440*2**((m-69)/12);
 const gain=(v,to)=>{const g=ac.createGain();g.gain.value=v;if(to)g.connect(to);return g};
@@ -11,14 +11,14 @@ export function start(){
   const sr=ac.sampleRate;noise=ac.createBuffer(1,sr*5,sr);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;
   const lim=ac.createDynamicsCompressor();lim.threshold.value=-10;lim.ratio.value=8;lim.attack.value=.004;lim.release.value=.2;out=gain(.7,ac.destination);lim.connect(out);
   const ir=ac.createBuffer(2,sr*1.9,sr);for(let c=0;c<2;c++){const b=ir.getChannelData(c);for(let i=0;i<b.length;i++)b[i]=(R()*2-1)*(1-i/b.length)**3}
-  rev=ac.createConvolver();rev.buffer=ir;rev.connect(gain(.5,lim));
+  lim_=lim;rev=ac.createConvolver();rev.buffer=ir;rev.connect(gain(.5,lim));
   flt=ac.createBiquadFilter();flt.type='lowpass';flt.frequency.value=16000;mus=gain(0,flt);flt.connect(lim);flt.connect(gain(.35,rev));
   amb=gain(0,lim);sfx=gain(0,lim);sfx.connect(gain(.16,rev));
   for(const k of ['pad','arp','lead','bass','perc','drum'])L[k]={g:gain(0,mus),v:0};
   // Nappes d'ambiance : bruit filtré, modulé lentement
   const bed=(type,f,q,rate,depth)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),m=gain(1-depth),g=gain(0,amb),o=ac.createOscillator();s.buffer=noise;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;o.frequency.value=rate;o.connect(gain(depth,m.gain));s.connect(b).connect(m).connect(g);s.start(0,R()*4);o.start();return{b,g:g.gain}};
   A={wind:bed('bandpass',420,.7,.11,.35),sea:bed('lowpass',620,.3,.13,.45),surf:bed('highpass',2600,.3,.13,.7),storm:bed('lowpass',170,.8,.31,.25),ash:bed('bandpass',1100,.5,.7,.4)};
-  setInterval(()=>{sched();if(gr>=0&&ac.state=='running')beat()},90);
+  setInterval(()=>{sched()},90);
 }
 export const pauseAll=h=>{if(ac)h?ac.suspend():ac.resume()};
 
@@ -53,13 +53,23 @@ export function sting(win){if(!ac)return;const t=ac.currentTime+.08;hold=t+(win?
 
 // ---------- Ambiance : appelée à chaque image ----------
 let next={town:2,bird:3,thun:2,beat:0,whale:1};
-// Rythme des danses : une boucle de deux mesures propre à chaque danse
-let gr=-1,gn=0,gt=0;export function groove(i){if(!ac||i===gr)return;gr=i??-1;gn=0;gt=ac.currentTime+.04}
-let dg;function beat(){dg??=gain(2,sfx);const now=ac.currentTime,SC=[0,3,5,7,10,12,15];if(gt<now-.3){gn+=Math.ceil((now-gt)/.125);gt+=Math.ceil((now-gt)/.125)*.125}while(gt<now+.3){const k=gn%32,h=q=>{const v=Math.sin((gr+1)*91.7+q*37.3)*4375.5;return v-Math.floor(v)},t=Math.max(gt,now),r=50+(gr*5)%12,q=k%16+(k>27?40:0);
-  if(k%4==0)tone(dg,'sine',130,t,.002,.2,.42,45);if(k%8==4)hiss(dg,'bandpass',1600,t,.12,.3);if(k%2)hiss(dg,'highpass',7000,t,.03,.08);if([0,3,6].includes(k%8))tone(dg,'triangle',hz(r-12+(k>15?[0,5,-2][gr%3]:0)),t,.005,.2,.3);
-  if(h(q)<.5||k%8==0){const m=r+24+SC[h(q+9)*7|0];if(gr%3==1)tone(dg,'square',hz(m),t,.004,.13,.06,0,2400);else if(gr%3==2){tone(dg,'sawtooth',hz(m-12),t,.02,.18,.1,0,1700)}else{tone(dg,'sine',hz(m),t,.003,.3,.2);tone(dg,'sine',hz(m)*3.98,t,.002,.07,.06)}}gn++;gt+=.125}}
+// Musique des danses : un morceau par danse (danse0.mp3…), chargé à la demande et bouclé à l'échantillon près.
+// Chaque fichier commence par 0,25 s de fin de boucle : la boucle va de 0,25 s à 0,25 s + 64 temps.
+const GD=2,OCT=new Map(),TON=new Map();let jd=null,vm_=0;
+export function prepare(i){if(i>=0&&!OCT.has(i))OCT.set(i,fetch(`danse${i}.mp3`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).catch(()=>{setTimeout(()=>OCT.delete(i),4000);return null}));return OCT.get(i)}
+function tampon(i){let q=TON.get(i);if(q){TON.delete(i);TON.set(i,q);return q}TON.set(i,q={b:null});while(TON.size>2)TON.delete(TON.keys().next().value);
+  prepare(i).then(o=>o&&ac.decodeAudioData(o.slice(0))).then(b=>{if(b)q.b=b;else if(TON.get(i)===q)TON.delete(i)}).catch(()=>{if(TON.get(i)===q)TON.delete(i)});return q}
+function tais(){if(!jd)return;const{s,g}=jd,t=ac.currentTime;jd=null;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,.05);s.stop(t+.35)}
+const avance=()=>Math.min(.3,ac.outputLatency||ac.baseLatency||0);
+// i : danse (-1 : silence), t : instant de la danse en secondes, v : proximité (0 à 1). Renvoie l'instant recalé sur ce que l'on entend.
+export function danse(i,bpm,t,v=1){if(!ac||ac.state!='running'||i<0||vm_<=0){if(ac)tais();return t}
+  if(jd&&jd.i!=i)tais();const L=3840/bpm,c=ac.currentTime;
+  if(!jd){const q=tampon(i);if(!q.b)return t;const s=ac.createBufferSource(),g=ac.createGain(),o=((t+avance()+.01)%L+L)%L;s.buffer=q.b;s.loop=true;s.loopStart=.25;s.loopEnd=.25+L;g.gain.value=0;s.connect(g).connect(lim_);s.start(c+.01,.25+o);jd={i,s,g,t0:c+.01-o}}
+  to(jd.g.gain,vm_*v,.04);
+  let d=(c-jd.t0-avance()-t)%L;if(d>L/2)d-=L;else if(d<-L/2)d+=L;return t+(Math.abs(d)>.25?d:d*Math.min(1,.12+Math.abs(d)*2))}
+export const joue=()=>jd?.i??-1;
 export function tick(o,dt){if(!ac||ac.state!='running')return;const t=ac.currentTime+.02;want=o.mode;
-  to(mus.gain,o.mode=='muet'?0:o.vm**1.5*3*(gr>=0?.12:1),o.mode=='muet'?.35:.06);to(sfx.gain,o.vs**1.5*1.3,.05);to(amb.gain,o.vs**1.5*2*(o.paused?.3:1),.3);to(flt.frequency,o.storm>.98?900:o.hp<25?2600:16000,.4);
+  vm_=o.vm**1.5*GD;to(mus.gain,o.mode=='muet'||jd?0:o.vm**1.5*3,o.mode=='muet'?.35:jd?.12:.06);to(sfx.gain,o.vs**1.5*1.3,.05);to(amb.gain,o.vs**1.5*2*(o.paused?.3:1),.3);to(flt.frequency,o.storm>.98?900:o.hp<25?2600:16000,.4);
   to(A.wind.g,.1+o.alt*.22+o.speed*.5);to(A.wind.b.frequency,360+o.speed*700+o.alt*200);to(A.sea.g,.03+o.sea*.42);to(A.surf.g,o.sea*.07);to(A.storm.g,o.storm**2*.95);to(A.ash.g,Math.max(0,o.storm-.75)*.8);
   if(o.paused)return;for(const k in next)next[k]-=dt;
   if(next.bird<0){next.bird=o.night?rr(1.2,3):rr(4,10);const p=pan(rr(-.8,.8),amb),g=1-o.storm;if(o.night)for(let i=0;i<5;i++)tone(p,'sine',4300,t+i*.055,.01,.03,.028*g);else if(o.sea>.15||R()<.4)for(let i=0,c=1+R()*3|0;i<=c;i++)tone(p,'triangle',1500-i*60,t+i*.28,.05,.2,.05*g,850,3000);else for(let i=0,f=rr(2300,3300);i<4;i++)tone(p,'sine',f*(1+(i%2)*.18),t+i*.11,.01,.07,.04*g,f*1.3)}

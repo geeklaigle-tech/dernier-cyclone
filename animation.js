@@ -25,7 +25,7 @@ export function wear(E,o,look,tool,gl){const s=E.suitG(look,o.low);o.look=look;o
 // Bras vers un point (repère du buste) : épaule, coude, main
 function basis(q,y,h){by.copy(y).normalize();bz.copy(h).addScaledVector(by,-h.dot(by));if(bz.lengthSq()<1e-4)bz.set(0,0,1).addScaledVector(by,-by.z);bz.normalize();bx.crossVectors(by,bz);return q.setFromRotationMatrix(mA.makeBasis(bx,by,bz))}
 const DOWN=V(0,-1,0),SIDE=V(1,0,0),TMP=new T.Quaternion();
-function reach(o,i,t,hint,pole){const s=SH[i],q=i?-1:1;vA.copy(t).sub(s);let d=vA.length();const mx=L1+L2-.012,k=cl(d/mx,1,1.16);d=cl(d/k,.12,mx);vA.normalize();const a=(L1*L1-L2*L2+d*d)/(2*d),h=Math.sqrt(Math.max(0,L1*L1-a*a));vB.set(...(pole||[q*.75,-1,.25]));vB.addScaledVector(vA,-vB.dot(vA)).normalize();vC.copy(vA).multiplyScalar(a).addScaledVector(vB,h);const hv=hint=='x'?SIDE:DOWN;
+function reach(o,i,t,hint,pole){const s=SH[i],q=i?-1:1;vA.copy(t).sub(s);let d=vA.length();const mx=L1+L2-.012,k=cl(d/mx,1,1.16);d=cl(d/k,.12,mx);vA.normalize();const a=(L1*L1-L2*L2+d*d)/(2*d),h=Math.sqrt(Math.max(0,L1*L1-a*a));vB.set(...(pole||[q*.75,-1,.25]));vB.addScaledVector(vA,-vB.dot(vA)).normalize();vC.copy(vA).multiplyScalar(a).addScaledVector(vB,h);const hv=hint=='p'?vB.clone():hint=='x'?SIDE:DOWN;
   basis(o.Q[i*2],bx.copy(vC).negate().clone(),hv);const f=vA.clone().multiplyScalar(d).sub(vC).negate();basis(o.Q[i*2+1],f,hv);o.Q[i*2+1].premultiply(TMP.copy(o.Q[i*2]).invert());o.dA[i].scale.y=k}
 
 // Applique une pose. key : nom du geste ; un changement de nom déclenche un fondu
@@ -44,8 +44,9 @@ export function apply(o,P,key,dt=0,fade=.17){const r=P.r||LEG0,l=P.l||LEG0,fr=fl
   // Objet tenu d'une main : suit le poignet droit
   if(!G){const u=o.dA[0];vA.set(0,-L2,-.02).applyQuaternion(o.Q[1]);vA.y-=L1;vA.applyQuaternion(o.Q[0]);vA.multiply(u.scale).add(SH[0]).applyQuaternion(qT).add(b.position);o.arm.position.copy(vA);o.arm.quaternion.copy(qT).multiply(o.Q[0]).multiply(o.Q[1]).multiply(qA.setFromEuler(eA.set(-1.4+(P.wrist||0),0,0,'XYZ')))}}
 const NOD=(P,b)=>{if(!P.head)P.head=[S(b*PI)*.09-(P.lean||0)*.35,S(b*PI/2)*.12,S(b*PI)*.05-(P.tilt||0)*.5];return P};
-export function danse(o,d,b,dt){const P={...d.f(b)};if(P.F){P.hip=P.h??.76;const y=P.yaw||0;P.r=jambe(1,P.x||0,P.hip,P.z||0,y,P.F[0]);P.l=jambe(-1,P.x||0,P.hip,P.z||0,y,P.F[1])}apply(o,NOD(P,b),'d'+(d.n||''),dt,.22);o.hand.visible=false}
-export const undanse=o=>{o.hand.visible=true};
+// t : secondes depuis le début ; une danse a son propre tempo (bpm)
+export function danse(o,d,t,dt){const b=d.bpm?t*d.bpm/60:t,P={...d.f(b)},q=P.sq||1;o.root.scale.set(1/Math.sqrt(q),q,1/Math.sqrt(q));if(P.F){P.hip=P.h??.76;const y=P.yaw||0;P.r=jambe(1,P.x||0,P.hip,P.z||0,y,P.F[0]);P.l=jambe(-1,P.x||0,P.hip,P.z||0,y,P.F[1])}apply(o,NOD(P,b),'d'+(d.n||''),dt,.22);o.hand.visible=false}
+export const undanse=o=>{o.hand.visible=true;o.root.scale.setScalar(1)};
 
 // ---------- Prises : position de l'arme, mains droite et gauche, coude gauche, abaissement au repos ----------
 const PRISE={x:{p:[.17,1.3,-.36],R:[0,-.05,.04],L:[-.09,-.09,-.24],b:.5},pistol:{p:[.07,1.36,-.5],R:[.02,-.08,.02],L:[-.055,-.12,.0],c:[-1,-.55,.1],b:.75},smg:{p:[.15,1.29,-.4],R:[0,-.06,.03],L:[-.06,-.12,-.2],b:.55},bomb:{p:[.36,1.44,-.17],R:[0,-.12,-.08],L:[-.08,-.1,-.36],c:[-1,-.9,-.1],b:.12},harpoon:{p:[.17,1.31,-.32],R:[0,-.05,.04],L:[-.08,-.07,-.36],b:.42},shotgun:{p:[.17,1.29,-.34],R:[0,-.05,.04],L:[-.08,-.08,-.32],b:.5},brasero:{p:[.2,1.2,-.34],R:[0,-.05,.04],L:[-.09,-.06,-.3],b:.35}};
