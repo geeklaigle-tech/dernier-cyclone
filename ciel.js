@@ -57,10 +57,10 @@ export function reflets(ren){if(!sEnv){sEnv=new T.Scene();sEnv.add(new T.Mesh(ne
 
 // Reflet dans l'image précédente : on suit le rayon jusqu'à ce qu'il passe derrière quelque chose. rgb couleur, a force
 export const REFLET=`float rY=-1e3;uniform sampler2D rT;uniform mat4 rV;uniform vec4 rO;
- vec4 reflet(vec3 w,vec3 r,float pas){if(rO.x<.5)return vec4(0.);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),s=pas*(.6+.8*j),tp=0.;
+ vec4 reflet(vec3 w,vec3 r,float pas,float ru){if(rO.x<.5)return vec4(0.);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),s=pas*(.6+.8*j),tp=0.;
   for(int i=0;i<20;i++){vec4 c=rV*vec4(w+r*s,1.);if(c.w<.15)break;vec2 u=c.xy/c.w*.5+.5;if(u.x<.0||u.x>1.||u.y<0.||u.y>1.)break;float d=texture2D(rT,u).a,z=c.w-d;
    if(z>.0&&z<.35+(s-tp)*1.6&&w.y+r.y*s>rY){float a=tp,b=s;for(int k=0;k<4;k++){float h_=(a+b)*.5;c=rV*vec4(w+r*h_,1.);u=c.xy/c.w*.5+.5;if(c.w>texture2D(rT,u).a)b=h_;else a=h_;}
-    vec2 e=smoothstep(vec2(0.),vec2(.1,.08),u)*smoothstep(vec2(0.),vec2(.1,.05),1.-u);vec2 px=1.6/vec2(textureSize(rT,0));vec3 co=texture2D(rT,u).rgb*.36;co+=(texture2D(rT,u+px).rgb+texture2D(rT,u-px).rgb+texture2D(rT,u+vec2(px.x,-px.y)).rgb+texture2D(rT,u-vec2(px.x,-px.y)).rgb)*.16;return vec4(min(co,vec3(6.)),e.x*e.y*(d>600.?0.:1.));}
+    vec2 e=smoothstep(vec2(0.),vec2(.1,.08),u)*smoothstep(vec2(0.),vec2(.1,.05),1.-u);vec2 px=(1.6+ru*min(s,6.)*9.)/vec2(textureSize(rT,0));vec3 co=texture2D(rT,u).rgb*.36;co+=(texture2D(rT,u+px).rgb+texture2D(rT,u-px).rgb+texture2D(rT,u+vec2(px.x,-px.y)).rgb+texture2D(rT,u-vec2(px.x,-px.y)).rgb)*.16;return vec4(min(co,vec3(6.)),e.x*e.y*(d>600.?0.:1.));}
    tp=s;s=s*1.32+pas;if(s>170.)break;}return vec4(0.);}\n`;
 
 // ---------- Mer ----------
@@ -81,12 +81,13 @@ export function mer({hTex,HALF,STEP,GN,ff,R}){const AN=matchMedia('(pointer:coar
    vec3 li=mix(vec3(1.),sc,.35)*mix(1.,.34,smoothstep(.5,1.1,n));vec3 c=mix(vec3(.24,.80,.72),vec3(.03,.46,.58),smoothstep(0.,2.4,d));c=mix(c,vec3(.012,.17,.33),smoothstep(1.8,7.,d));c*=li;
    float cr=clamp(vh*4.+.45+dot(s,sd.xz)*.8,0.,1.);c+=vec3(.05,.42,.38)*li*cr*(.12+.5*pow(max(dot(I,sd),0.),3.))*smoothstep(.6,3.,d);
    // Reflets : décor de l'image précédente, ciel ailleurs
-   vec3 r=reflect(I,normalize(mix(N,vec3(0.,1.,0.),smoothstep(30.,300.,L)*.55)));r.y=abs(r.y)+.012;r=normalize(r);vec3 re=cielR(r);rY=.3;vec3 rs=reflect(I,normalize(vec3(N.x*.4,1.,N.z*.4)));rs.y=abs(rs.y)+.004;vec4 q=reflet(w,normalize(rs),.14+L*.004);re=mix(re,q.rgb,q.a);
+   vec3 r=reflect(I,normalize(mix(N,vec3(0.,1.,0.),smoothstep(30.,300.,L)*.55)));r.y=abs(r.y)+.012;r=normalize(r);vec3 re=cielR(r);rY=.3;vec3 rs=reflect(I,normalize(vec3(N.x*.4,1.,N.z*.4)));rs.y=abs(rs.y)+.004;vec4 q=reflet(w,normalize(rs),.14+L*.004,0.);re=mix(re,q.rgb,q.a);
    float F=.022+.978*pow(1.-nv,5.);F=min(F,.86);c=mix(c,re,F);
    vec3 H=normalize(sd-I);float nh=max(dot(N,H),0.),ec=mix(520.,150.,smoothstep(20.,240.,L));float sp=pow(nh,ec)*(ec+8.)*.018;sp*=.45+1.1*smoothstep(.45,.62,texture2D(tR2,p*.9+T*.07).b);c+=sc*min(sp,14.)*mix(1.,.3,smoothstep(.6,1.05,n))*(1.-q.a);
    // Écume : dentelle au bord, lignes qui montent sur la plage, moutons au large
    float m1=texture2D(tN,p*.16+vec2(T*.012,-T*.009)+a*.05).b,m2=texture2D(tN,p*.43-vec2(T*.016,T*.01)+b*.06).b,nb=texture2D(tN,p*.021+T*.003).r,de=m1*.6+m2*.4;
    float ri=.2+.17*sin(T*.85+p.x*.07+p.y*.055)+nb*.25,f=smoothstep(ri+.16,ri-.08,d+(.55-de)*.5);float v=fract(d*.5+T*.11+nb*.7);
+   f*=mix(.22,1.,smoothstep(.36,.66,de+.22*smoothstep(ri*.6,ri+.1,d)));
    f=max(f,smoothstep(.78,.97,v)*smoothstep(1.,.975,v)*smoothstep(3.,.8,d)*smoothstep(.42,.74,de)*.95);f=max(f,smoothstep(.60,.86,de+cr*.22-.12)*smoothstep(.5,.66,nb)*.55*smoothstep(1.6,4.5,d)*pres);
    c=mix(c,(vec3(.62)+sc*.36)*mix(1.,.34,smoothstep(.5,1.1,n)),f);
    float g=smoothstep(110.,ff,L);vec3 ho=voute(normalize(vec3(I.x,.012,I.z)));gl_FragColor=vec4(mix(c,ho,g),max(max(max(mix(.34,.95,smoothstep(0.,2.,d)),F),f),g));\n#include <colorspace_fragment>\n}`});
