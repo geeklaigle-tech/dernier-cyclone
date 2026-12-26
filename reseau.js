@@ -1,5 +1,5 @@
 // Amis et groupe : présence en ligne, codes amis, demandes, invitations, lancement d'une partie à plusieurs.
-// Rien ne sort de la page : les joueurs reliés sont ceux qui ont ouvert ce même jeu.
+// Deux salons possibles, même interface : celui de Claude, ou sur le site public celui de salle.js (liens directs entre amis).
 const $=i=>document.getElementById(i),el=(n,c,x)=>{const e=document.createElement(n);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',CODE=/^[A-HJ-NP-Z2-9]{6}$/,tirage=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>ALPH[b&31]).join('');
 export const propre=(s,n=14)=>String(s??'').replace(/[\p{C}<>]/gu,'').trim().slice(0,n);
@@ -7,9 +7,10 @@ const joli=c=>c.slice(0,3)+'-'+c.slice(3),VER=1,int=(v,a,b)=>Number.isInteger(v)
 export const MAXG=4;
 export function init(E){let room=null,etat='attente',salle=null,salleN='',joint=false,g=null,gt=0,inv={},exc=[],m=null,vuM=null,sansChef=0,dit='',sig='',moiP=null;
   const A={code:'',nom:'',amis:[],non:[]},vuI={},cache=new WeakMap();
-  try{const s=JSON.parse(localStorage.dernierCycloneAmis||'{}');if(CODE.test(s.code))A.code=s.code;A.nom=propre(s.nom);if(Array.isArray(s.amis))A.amis=s.amis.filter(a=>CODE.test(a?.c)).map(a=>({c:a.c,n:propre(a.n)})).slice(0,60);if(Array.isArray(s.non))A.non=s.non.filter(c=>CODE.test(c)).slice(-60)}catch{}
+  try{const s=JSON.parse(localStorage.dernierCycloneAmis||'{}');if(CODE.test(s.code))A.code=s.code;A.nom=propre(s.nom);if(Array.isArray(s.amis))A.amis=s.amis.filter(a=>CODE.test(a?.c)).map(a=>({c:a.c,n:propre(a.n)})).slice(0,60);A.actif=!!s.actif;if(Array.isArray(s.non))A.non=s.non.filter(c=>CODE.test(c)).slice(-60)}catch{}
   if(!A.code)A.code=tirage();if(!A.nom)A.nom='Matelot '+(10+Math.random()*90|0);let moi=A.code,double=false;
   const garder=()=>{if(!double)try{localStorage.dernierCycloneAmis=JSON.stringify(A)}catch{}};garder();
+  const PUB=!document.querySelector('claude-share')&&'RTCPeerConnection' in window;
   const nom=()=>double?propre(A.nom,12)+' 2':A.nom,estAmi=c=>A.amis.some(a=>a.c==c);
   // ---------- Lecture des autres joueurs : tout ce qui arrive est vérifié ----------
   function lire(p){let r=cache.get(p);if(r)return r;const q=p.presence||{},L=x=>Array.isArray(x)?x.filter(c=>CODE.test(c)).slice(0,80):[];r=p.sameTab||p.kind!='viewer'||!CODE.test(q.c)?{non:1}:{peer:p.peer,moi:p.isMe,c:q.c,n:propre(q.n)||'Matelot',k:(Array.isArray(q.k)?q.k:[]).slice(0,3).map(v=>int(v,0,99)),l:int(q.l,1,9999),f:L(q.f),g:CODE.test(q.g)?q.g:null,gt:+q.gt||0,i:q.i&&typeof q.i=='object'?q.i:{},x:L(q.x),s:q.s=='partie'?'partie':'salon',o:q.o&&typeof q.o=='object'?{t:int(q.o.t,1,4),m:int(q.o.m,0,1),d:int(q.o.d,0,2)}:null,m:q.m&&typeof q.m=='object'?q.m:null,v:q.v};cache.set(p,r);return r}
@@ -24,8 +25,8 @@ export function init(E){let room=null,etat='attente',salle=null,salleN='',joint=
   async function salon(){const n=g?'g-'+g.toLowerCase():'';if(n==salleN||joint)return;joint=true;const old=salle;salle=null;try{if(old&&old!==room)await old.leave();else if(old)old.presence({p:null}).catch(()=>{})}catch{}
     salleN=n;if(n)try{salle=room.join?await room.join(n):room}catch(e){salle=e?.code=='upstream_error'||e?.code=='limit_reached'?null:room;if(!salle)salleN=''}joint=false}
   // ---------- Amis ----------
-  function ajouter(c,n=''){c=String(c).toUpperCase().replace(/[^A-Z0-9]/g,'');if(!CODE.test(c))return note('Ce code ne va pas : il compte 6 lettres et chiffres, sans O, I, 0 ni 1.');if(c==moi)return note('C’est votre propre code. Donnez-le à un ami.');if(estAmi(c))return note('Cette personne est déjà dans votre liste.');A.non=A.non.filter(x=>x!=c);A.amis.push({c,n:propre(n)});A.amis=A.amis.slice(-60);garder();E.son('get');const p=autres().find(p=>p.c==c);note(p?p.f.includes(moi)?`${p.n} est maintenant votre ami.`:`Demande envoyée à ${p.n}.`:'Demande enregistrée. Votre ami la verra quand vous serez en ligne tous les deux.');maj();return true}
-  function retirer(c){A.amis=A.amis.filter(a=>a.c!=c);garder();maj()}
+  function ajouter(c,n=''){c=String(c).toUpperCase().replace(/[^A-Z0-9]/g,'');if(!CODE.test(c))return note('Ce code ne va pas : il compte 6 lettres et chiffres, sans O, I, 0 ni 1.');if(c==moi)return note('C’est votre propre code. Donnez-le à un ami.');if(estAmi(c))return note('Cette personne est déjà dans votre liste.');A.non=A.non.filter(x=>x!=c);A.amis.push({c,n:propre(n)});room?.activer?.();A.amis=A.amis.slice(-60);garder();E.son('get');const p=autres().find(p=>p.c==c);note(p?p.f.includes(moi)?`${p.n} est maintenant votre ami.`:`Demande envoyée à ${p.n}.`:'Demande enregistrée. Votre ami la verra quand vous serez en ligne tous les deux.');maj();return true}
+  function retirer(c){A.amis=A.amis.filter(a=>a.c!=c);if(PUB&&!A.non.includes(c))A.non.push(c);garder();maj()}
   function note(t){$('anote').textContent=t}
   // ---------- Avis à l'écran ----------
   let avT=0;function avis(t,b=[]){const a=$('avis');a.replaceChildren(el('span','',t),...b.map(([l,f],i)=>{const q=el('button',i?'sec':'',l);q.onclick=()=>{a.hidden=true;f()};return q}));a.hidden=false;clearTimeout(avT);avT=setTimeout(()=>a.hidden=true,b.length?25000:4000)}
@@ -51,19 +52,23 @@ export function init(E){let room=null,etat='attente',salle=null,salleN='',joint=
     for(const p of dem)if(!vuI['d'+p.c]){if(!E.enPartie()&&$('amis').hidden)avis(`${p.n} vous demande en ami`,[['Accepter',()=>ajouter(p.c,p.n)],['Plus tard',()=>{}]]);vuI['d'+p.c]=1}
     if($('amis').hidden){sig='';return}
     const am=A.amis.map(a=>{const p=L.find(p=>p.c==a.c);return{...a,p,ok:p&&p.f.includes(moi)}}).sort((a,b)=>!!b.p-!!a.p||(a.n||'').localeCompare(b.n||'')),ici=L.filter(p=>!estAmi(p.c)&&!dem.includes(p)),k=JSON.stringify([etat,moi,M.map(p=>[p.c,p.n,p.s]),g,dem.map(p=>p.c),am.map(a=>[a.c,a.n,a.ok,a.p?.s,a.p?.g,inv[a.c]]),ici.map(p=>[p.c,p.n])]);if(k==sig)return;sig=k;
-    $('ares').textContent={attente:'Connexion…',ok:'En ligne',non:document.querySelector('claude-share')?'Les amis ne sont pas joignables depuis cette page. Ouvrez le jeu sur claude.ai, avec votre compte.':'Pas encore disponible sur ce site'}[etat];$('ares').className=etat;$('mcode').textContent=joli(moi);
+    $('ares').textContent=PUB&&double?'Jeu déjà ouvert dans un autre onglet : vos amis sont là-bas.':{attente:room&&!A.actif&&!A.amis.length?'':'Connexion…',ok:'En ligne',non:document.querySelector('claude-share')?'Les amis ne sont pas joignables depuis cette page. Ouvrez le jeu sur claude.ai, avec votre compte.':'Pas encore disponible sur ce site'}[etat];$('ares').className=etat;$('mcode').textContent=joli(moi);
     const S=(t,L,v)=>{if(!L.length&&!v)return[];const s=el('section');s.append(el('h3','',t),...L.length?L:[el('p','vide',v)]);return[s]},plein=M.length>=MAXG;
     $('alist').replaceChildren(
       ...S('Demandes reçues',dem.map(p=>ligne(p,'veut être votre ami',bt('Accepter',()=>ajouter(p.c,p.n)),bt('Refuser',()=>{A.non.push(p.c);garder();maj()},'sec')))),
       ...S(`Votre groupe (${M.length} sur ${MAXG})`,M.length>1?M.map(p=>ligne(p,p.c==g?'Chef du groupe':p.s=='partie'&&!p.ici?'En partie':'Prêt',...p.ici?[bt('Quitter',()=>quitterG(),'sec')]:chef()?[bt('Retirer',()=>{exc=[...exc,p.c];delete inv[p.c];inv={...inv};maj()},'sec')]:[])):[],'Invitez un ami en ligne pour jouer ensemble.'),
       ...S('Amis',am.map(a=>ligne(a,!a.p?a.n?'Hors ligne':'Demande en attente':!a.ok?'Demande envoyée':a.p.s=='partie'?'En partie':a.p.g&&a.p.g==g&&g?'Dans votre groupe':'En ligne',...a.ok&&!(g&&a.p.g==g)&&!plein?[bt(Date.now()-inv[a.c]<15000?'Invité':'Inviter',()=>inviter(a.c))]:[],bt('Retirer',()=>retirer(a.c),'sec'))),'Personne pour l’instant. Donnez votre code à un ami, ou entrez le sien.'),
       ...S('Aussi sur le jeu en ce moment',ici.map(p=>ligne(p,p.s=='partie'?'En partie':'En ligne',bt('Ajouter',()=>ajouter(p.c,p.n))))))}
-  function ouvrir(o){$('amis').hidden=!o;note('');sig='';if(o){$('pseudo').value=A.nom;maj();$('amx').focus()}else $('amib').focus()}
+  function ouvrir(o){$('amis').hidden=!o;note('');sig='';if(o){if(PUB&&!A.actif){A.actif=true;garder();room?.activer?.()}$('pseudo').value=A.nom;maj();$('amx').focus()}else $('amib').focus()}
   $('amib').onclick=()=>ouvrir(true);$('amx').onclick=()=>ouvrir(false);$('amis').onclick=e=>{if(e.target.id=='amis')ouvrir(false)};
   $('pseudo').onchange=()=>{A.nom=propre($('pseudo').value)||A.nom;$('pseudo').value=A.nom;garder();maj()};
   $('aform').onsubmit=e=>{e.preventDefault();if(ajouter($('acode').value))$('acode').value=''};
   $('copie').onclick=()=>{const ok=()=>note('Code copié.'),non=()=>note('Copie impossible ici : notez le code '+joli(moi)+'.');try{navigator.clipboard.writeText(joli(moi)).then(ok,non)}catch{non()}};
+  // Lien d'invitation : adresse du jeu suivie de #ami=CODE. Sur téléphone, l'adresse est celle de la page qui porte le cadre
+  const cadre=()=>{try{if(window.name=='jeu'&&parent.document)return parent}catch{}return window};
+  function lien(){if(!PUB)return;const h=()=>{const W=cadre(),c=(/[#&]ami=([A-Za-z0-9-]{6,7})/.exec(W.location.hash)||[])[1]?.toUpperCase().replace('-','');if(!c)return;try{W.history.replaceState(null,'',W.location.pathname+W.location.search)}catch{}if(!CODE.test(c)||c==moi||estAmi(c))return;const p=()=>{if(document.body.classList.contains('attend'))return setTimeout(p,400);avis(`Le joueur ${joli(c)} vous invite à jouer`,[['Ajouter en ami',()=>{ajouter(c);ouvrir(true);note('Demande envoyée. Votre ami n’a plus qu’à l’accepter.')}],['Non merci',()=>{}]])};p()};h();try{cadre().addEventListener('hashchange',h)}catch{}}
+  if($('inviteb'))$('inviteb').onclick=async()=>{const W=cadre(),u=W.location.origin+W.location.pathname.replace(/mobile\.html$/,'')+'#ami='+moi;try{if(E.tactile&&navigator.share){await navigator.share({title:'Dernier Cyclone',text:'Rejoins-moi sur Dernier Cyclone !',url:u});return}}catch(e){if(e?.name=='AbortError')return}try{await navigator.clipboard.writeText(u);avis('Lien copié. Envoyez-le à votre ami.')}catch{avis('Copie impossible ici : donnez plutôt votre code '+joli(moi)+'.')}};
   addEventListener('keydown',e=>{if(e.code=='Escape'&&!$('amis').hidden)ouvrir(false)});
-  (async()=>{try{room=await window.claude?.use?.('room')||null}catch{room=null}if(!room){etat='non';maj();return}const non=()=>{etat='non';room=null;salle=null;g=null;E.coupe?.();maj()};room.onPeers(()=>maj(),non);room.onConnection(c=>{etat=c?'ok':'attente';sig='';maj()});dire()})();
+  (async()=>{try{room=await window.claude?.use?.('room')||null}catch{room=null}if(!room&&PUB)try{room=(await import('./salle.js')).ouvrir({code:()=>moi,pris:()=>{if(double)moi=tirage();else{double=true;moi=tirage();A.amis=[]}g=null;sig='';maj();room.changer()}});if(A.actif||A.amis.length)room.activer()}catch(e){console.warn(e);room=null}if(!room){etat='non';maj();return}lien();const non=()=>{etat='non';room=null;salle=null;g=null;E.coupe?.();maj()};room.onPeers(()=>maj(),non);room.onConnection(c=>{etat=c?'ok':'attente';sig='';maj()});dire()})();
   setInterval(maj,500);
   return{jouer,maj,ouvrir,inviter,membres,chef,quitterG,entrer,moi:()=>moi,relie:()=>!!room&&room.connected(),nom,avis,room:()=>room}}
