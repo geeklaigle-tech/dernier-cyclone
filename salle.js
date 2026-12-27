@@ -1,12 +1,12 @@
 // Salon de jeu du site public. Même interface que le salon de Claude (presence, peers, join…), voir reseau.js.
-// Les navigateurs des amis se relient en WebRTC, toujours à travers un serveur relais (TURN) : personne ne voit l'adresse internet des autres.
-// Sans relais, pas de liaison : on ne se rabat jamais sur un lien direct. Un serveur de rendez-vous public met les amis en contact.
+// Les navigateurs des amis se relient directement en WebRTC, sans serveur relais : les joueurs reliés voient donc l'adresse internet des autres.
+// Un serveur de rendez-vous public met les amis en contact ; les serveurs STUN servent seulement à chacun à connaître sa propre adresse publique.
 // Messages au format PeerJS (OFFER, ANSWER, CANDIDATE). Une demande d'ami est une proposition de connexion laissée sans réponse, le pseudo dans « metadata ».
 // On ne répond, donc on ne se relie, qu'à un ami réciproque ou à un membre de son groupe.
 const PRE='dernier-cyclone-',CODE=/^[A-HJ-NP-Z2-9]{6}$/,RDV=()=>window.__rdv||'wss://0.peerjs.com/peerjs?key=peerjs',MAXT=9000;
-const ICE=()=>({iceServers:window.__relais||[{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478','turn:eu-0.turn.peerjs.com:3478?transport=tcp'],username:'peerjs',credential:'peerjsp'}],iceTransportPolicy:'relay'});
-// Seconde barrière : seules les adresses du relais sortent, sans l'adresse d'origine que certains navigateurs y joignent
-const anonyme=g=>/ typ relay/.test(g.candidate)?{...g,candidate:g.candidate.replace(/ raddr \S+/,' raddr 0.0.0.0').replace(/ rport \d+/,' rport 0')}:null,sansAdresse=s=>s.replace(/^a=candidate:.*\r?\n/gm,'').replace(/^c=IN IP[46] .*$/gm,'c=IN IP4 0.0.0.0').replace(/^a=rtcp:.*\r?\n/gm,'');
+const ICE=()=>window.__ice||{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
+// Une demande d'ami ne doit rien révéler : les adresses partent à part, une fois l'accord réciproque
+const sansAdresse=s=>s.replace(/^a=candidate:.*\r?\n/gm,'').replace(/^c=IN IP[46] .*$/gm,'c=IN IP4 0.0.0.0').replace(/^a=rtcp:.*\r?\n/gm,'');
 const hasard=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>(b&31).toString(32)).join('');
 export function ouvrir({code,pris}){
   const MOI='s'+hasard(12),ici=()=>performance.now(),salles=new Map(),liens=new Map(),loin=new Map(),toqueurs=new Map(),essais=new Map(),appels=new Map(),ecoute=new Set();
@@ -26,7 +26,7 @@ export function ouvrir({code,pris}){
   const poster=(c,type,p)=>{if(wsOk&&ws.readyState==1)try{ws.send(JSON.stringify({type,payload:p,dst:PRE+c}))}catch{}};
   const lobby=()=>salles.get('lobby').moi,amis=()=>new Set(Array.isArray(lobby().f)?lobby().f:[]),chef=()=>lobby().g||null;
   const permis=c=>amis().has(c)||intro.has(c);
-  // Rien n'est cherché sur le réseau (ni adresse, ni relais) tant que l'ami n'a pas répondu.
+  // Rien n'est cherché sur le réseau (aucune adresse) tant que l'ami n'a pas répondu.
   // La même proposition est répétée : un ami lent à charger peut répondre à n'importe laquelle.
   const oublier=c=>{const L=appels.get(c);if(L){appels.delete(c);try{L.pc.close()}catch{}}};
   async function toquer(c){const k=essais.get(c)||{n:0,t:-1e9};k.t=ici();k.n++;essais.set(c,k);let L=appels.get(c);if(!L||ici()-L.ne>180000){oublier(c);L=preparer(c,'dc_'+hasard(11));appels.set(c,L);try{L.offre=await L.pc.createOffer()}catch{return oublier(c)}if(appels.get(c)!==L)return}if(!L.offre)return;L.envoi=ici();const l=lobby();
@@ -45,7 +45,7 @@ export function ouvrir({code,pris}){
   // ---------- Liens directs : une voie sûre pour les nouvelles, une voie rapide pour les positions ----------
   function preparer(c,appel){const pc=new RTCPeerConnection(ICE()),L={c,id:null,pc,appel,file:[],mes:[],dite:false,ne:ici(),recu:ici(),dit:0,ouvert:false,voisins:new Set(),p:new Map()};
     L.sur=pc.createDataChannel('sur',{negotiated:true,id:0});L.vif=pc.createDataChannel('vif',{negotiated:true,id:1,ordered:false,maxRetransmits:0});
-    pc.onicecandidate=e=>{if(!e.candidate?.candidate||liens.get(c)!==L)return;const g=anonyme(e.candidate.toJSON());if(!g)return;L.relais=true;L.dite?candidat(L,g):L.mes.push(g)};pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState=='complete'&&liens.get(c)===L&&!L.relais){panne=ici();rompre(L);maj()}};pc.onconnectionstatechange=()=>{if(pc.connectionState=='failed')rompre(L)};
+    pc.onicecandidate=e=>{if(!e.candidate?.candidate||liens.get(c)!==L)return;const g=e.candidate.toJSON();L.dite?candidat(L,g):L.mes.push(g)};pc.onconnectionstatechange=()=>{if(pc.connectionState!='failed'||liens.get(c)!==L)return;if(!L.ouvert)panne=ici();rompre(L);maj()};
     L.sur.onopen=()=>dit(L,{k:'i',id:MOI});L.sur.onclose=()=>rompre(L);
     L.sur.onmessage=L.vif.onmessage=e=>{if(liens.get(c)!==L||typeof e.data!='string'||e.data.length>MAXT)return;L.recu=ici();let m;try{m=JSON.parse(e.data)}catch{return}if(!m||typeof m!='object')return;if(L.ouvert)lire(L,m);else if(m.k=='i'&&typeof m.id=='string'&&/^s[0-9a-v]{12}$/.test(m.id)&&m.id!=MOI)ouvert(L,m.id)};return L}
   function ouvert(L,id){panne=-1e9;L.id=id;L.ouvert=true;oublier(L.c);essais.delete(L.c);loin.delete(id);for(const [n,s] of salles)dit(L,{k:'p',s:n,v:s.moi});annoncer();maj()}
@@ -77,7 +77,7 @@ export function ouvrir({code,pris}){
     // Un ami qui arrive appelle de lui-même : inutile d'insister auprès des absents
     let essai=0;for(const c of new Set([...G,...A])){if(!wsOk||essai>3||c==code()||liens.has(c)||!CODE.test(c))continue;const k=essais.get(c);if(!k||t-k.t>(k.n<4?2500:G.has(c)?6000:30000+(c.charCodeAt(5)%7)*1000)){essai++;toquer(c)}}
     for(const [c,L] of [...appels])if(t-L.ne>200000||!permis(c))oublier(c);
-    for(const L of [...liens.values()]){if(!L.ouvert){if(t-L.ne>15000){if(!L.relais)panne=t;rompre(L);maj()}continue}if(t-L.recu>12000||L.sur.readyState!='open'){rompre(L);continue}if(t-L.dit>1500)dit(L,'{"k":"h"}');
+    for(const L of [...liens.values()]){if(!L.ouvert){if(t-L.ne>15000){panne=t;rompre(L);maj()}continue}if(t-L.recu>12000||L.sur.readyState!='open'){rompre(L);continue}if(t-L.dit>1500)dit(L,'{"k":"h"}');
       const q=L.p.get('lobby');if(q&&!(A.has(L.c)&&(q.f||[]).includes(code()))&&!G.has(L.c)&&!intro.has(L.c)&&L.c!=chef()){L.seul=(L.seul||0)+1;if(L.seul>12)fermer(L.c)}else L.seul=0}
     let ch=false;for(const [c,q] of toqueurs)if(t-q.T>80000||permis(c)){toqueurs.delete(c);ch=true}if(ch)maj();
     // Voisins directs et membres du groupe
