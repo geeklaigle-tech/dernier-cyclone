@@ -223,3 +223,11 @@ input[type=checkbox]{appearance:none;-webkit-appearance:none;grid-column:3;justi
  .in .card{animation:pop .28s backwards cubic-bezier(.2,1.2,.4,1)}@keyframes pop{from{opacity:0;scale:.85}}.card canvas{transition:scale .2s}.card:hover canvas,.card.sel canvas{scale:1.06}.piste.in .pal{animation:pal .42s cubic-bezier(.2,1.2,.4,1) backwards}@keyframes pal{from{transform:translateY(50px);opacity:0}}
  .pcard.due .etat{animation:bat 1.6s ease-in-out infinite}@keyframes bat{50%{scale:1.2}}.bar b,.xpb b,#defs b{transition:width .3s ease-out}.low .hp{animation:bas .7s ease-in-out infinite}@keyframes bas{50%{box-shadow:var(--trait),0 0 0 7px var(--red)}}#slots div{transition:translate .14s}#slots .on{translate:0 -6px}.tac #slots .on{translate:none}#prompt:not(:empty){animation:monte .2s backwards}#top.alerte #timer{animation:bat 1s ease-in-out infinite}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}.cf{display:none}}
+
+/* Vue de l'équipier, une fois éliminé */
+#oeil{position:absolute;left:50%;top:max(76px,calc(8px + min(400px,36vw)*.126 + 14px));translate:-50% 0;display:flex;align-items:center;gap:8px;background:var(--voile);border-radius:14px;padding:5px 8px}#oeil[hidden]{display:none}#oeil p{margin:0;padding:0 8px;display:grid;text-align:center;line-height:1.15}#oeil small{font-size:14px;opacity:.85}#oeil strong{font:400 21px/1.15 var(--titre);color:var(--sun)}
+#oeil button{pointer-events:auto;min-width:40px;min-height:40px;padding:0 9px;border-radius:10px;background:var(--prune);color:var(--ink);font:700 22px/1 var(--texte)}#oeil.seul button{display:none}
+#equipe .vu{box-shadow:0 0 0 2px var(--sun)}#hud.vue #equipe{pointer-events:auto}
+#touch.mort>*:not([data-t=pause]){display:none!important}
+.tac #oeil{top:54px;padding:3px 5px}.tac #oeil button{min-width:46px;min-height:44px}.tac #oeil small{font-size:14px}.tac #oeil strong{font-size:18px}
+#scope:not([hidden])~#hud #oeil{background:none;top:58px}#scope:not([hidden])~#hud #oeil small{display:none}

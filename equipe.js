@@ -11,6 +11,16 @@ export function init(E){const {G,S,W}=E,IDS=Object.keys(W);
   N.ev=(...a)=>{if(N.on&&!N.muet&&!N.fant)N.out.push([++N.seq,...a])};
   N.mur=(k,d)=>{if(N.on&&!N.muet&&!N.fant)DM.set(k,(DM.get(k)||0)+d)};
   N.arbre=(k,d,by)=>{if(N.on&&!N.muet&&!N.fant&&k!=null){const q=DQ.get(k)||[0,-1];q[0]+=d;q[1]=by??-1;DQ.set(k,q)}};
+  // Vue partagée : dès qu'un équipier est éliminé, chaque envoi porte notre regard exact, notre sac et nos derniers coups au but
+  const COUPS=[];let nCoup=0;N.vuTouche=(id,d,h)=>{if(!N.on||!spectateur())return;COUPS.push([++nCoup,id,Math.round(d),id<0?Math.round(h):h?1:0]);if(COUPS.length>8)COUPS.shift()};
+  const spectateur=()=>{const m=a_(N.moi);return!!m&&m.alive&&N.mem.some(q=>q.i!=N.moi&&q.la&&a_(q.i)&&!a_(q.i).alive&&a_(q.i).eq===m.eq)};
+  const r4=v=>Math.round(v*1e4)/1e4;
+  function vuDeMoi(){const [y,p,z,f,b,m]=E.regard();return[r4(wrap(y)),r4(p),z,f,b,m.slot,m.slots.map(s=>s?[IDS.indexOf(s.id),s.r,s.mag,m.ammo[s.id]|0]:0),[m.mats.wood,m.mats.stone,m.mat=='stone'?1:0,m.heal,m.shield,m.urchin,m.geyser].map(v=>v|0),COUPS.slice(-6)]}
+  function lireVue(b,o){const ok=v=>typeof v=='number'&&isFinite(v),ent=(v,h)=>ok(v)?cl(Math.round(v),0,h):0;if(!Array.isArray(o)||!ok(o[0])||!ok(o[1])){b.oe=null;return}
+    b.oe=[o[0],cl(o[1],-1.5,1.5)];b.zl=o[2]?1:0;b.fv=ok(o[3])?cl(o[3],60,90):0;b.bq=[null,'wall','floor','ramp'][ent(o[4],3)];const q=b.sac||(b.sac=Object.assign(Object.create(b),{slots:[null,null,null,null],ammo:{},mats:{}}));
+    q.slot=ent(o[5],4);for(let i=0;i<4;i++){const s=o[6]?.[i],id=Array.isArray(s)?IDS[s[0]]:null;if(!id){q.slots[i]=null;continue}const g=q.slots[i]?.id==id?q.slots[i]:(q.slots[i]={id});g.r=ent(s[1],3);g.mag=ent(s[2],999);q.ammo[id]=ent(s[3],9999)}
+    const r=Array.isArray(o[7])?o[7]:[];q.mats.wood=ent(r[0],999);q.mats.stone=ent(r[1],999);q.mat=r[2]?'stone':'wood';['heal','shield','urchin','geyser'].forEach((k,i)=>q[k]=ent(r[3+i],99));
+    if(Array.isArray(o[8])){const L=o[8].filter(c=>Array.isArray(c)&&c.every(ok)),n=L.length?L.at(-1)[0]:0;if(b.nCo!=null){const F=L.filter(c=>c[0]>b.nCo).map(c=>c.slice(1));if(F.length)E.touche(b,F)}b.nCo=Math.max(b.nCo||0,n)}}
   const vider=()=>{if(DM.size){const L=[...DM];DM.clear();for(let i=0;i<L.length;i+=12)N.ev('d',L.slice(i,i+12).flatMap(([k,d])=>[k,Math.round(d)]))}if(DQ.size){const L=[...DQ];DQ.clear();for(let i=0;i<L.length;i+=16)N.ev('q',L.slice(i,i+16).flatMap(([k,q])=>[k,Math.round(Math.min(q[0],1e5)),q[1]]))}};
   // ---------- État compact ----------
   const pos=(x,y,z)=>en((x+256)*512,3)+en((y+20)*512,3)+en((z+256)*512,3),lpos=(s,i)=>[de(s,i,3)/512-256,de(s,i+3,3)/512-20,de(s,i+6,3)/512-256];
@@ -20,7 +30,7 @@ export function init(E){const {G,S,W}=E,IDS=Object.keys(W);
   function envoi(dt){if((acc+=dt)<PAS)return;acc=Math.min(acc-PAS,PAS);const s=salle();if(!s)return;vider();
     const min=Math.min(N.seq,...N.mem.filter(m=>m.la&&m.peer!=N.peer).map(m=>m.ack));while(N.out.length&&N.out[0][0]<=min)N.out.shift();
     let a='',v='';for(const b of G.all)if(b.alive&&!b.dist&&b.mode!='whale'&&(b.id==N.moi||b.bot))a+=emballe(b);for(const c of E.CAR.vehs)if(!c.dist&&!c.dead&&(c.rider||Math.hypot(c.vx,c.vz)>.1||!c.onG||G.t-(c.chg??-9)<2))v+=emballeV(c);
-    const k={};for(const m of N.mem)if(m.peer!=N.peer&&m.vu)k[m.i]=m.seq;const p={n:++n,g:N.M.id,t:Math.round(now()),j:r2(G.t),a,v,k,w:N.emp,h:N.hote?[S.ph,S.shr?1:0,r2(S.t),...[S.x,S.z,S.r,S.n.x,S.n.z,S.n.r,S.a.x,S.a.z,S.a.r].map(r2),S.dps,S.dpsN]:0,e:[]};
+    const k={};for(const m of N.mem)if(m.peer!=N.peer&&m.vu)k[m.i]=m.seq;const p={n:++n,g:N.M.id,t:Math.round(now()),j:r2(G.t),a,v,k,w:N.emp,h:N.hote?[S.ph,S.shr?1:0,r2(S.t),...[S.x,S.z,S.r,S.n.x,S.n.z,S.n.r,S.a.x,S.a.z,S.a.r].map(r2),S.dps,S.dpsN]:0,e:[]};if(spectateur())p.o=vuDeMoi();
     let l=JSON.stringify(p).length;for(const e of N.out){const q=JSON.stringify(e).length+1;if(l+q>MAXO)break;l+=q;p.e.push(e)}N.poids=l;s.presence({p}).catch(()=>{})}
   // ---------- Réception ----------
   function recevoir(){const s=salle();if(!s)return;const T=now(),vus=new Set();for(const q of s.peers()){const m=N.mem.find(m=>m.peer===q.peer);if(!m||m.peer==N.peer)continue;const p=q.presence?.p;if(p===null||p===undefined){if(m.vu)m.fini=true;continue}vus.add(m);if(p===m.pk||typeof p!='object'||p.g!==N.M.id||!(p.n>m.n))continue;m.pk=p;m.n=p.n;m.vu=m.la=true;m.fini=false;m.T=T;try{lire(m,p,T)}catch(e){N.err=String(e&&e.stack||e)}}
@@ -32,6 +42,7 @@ export function init(E){const {G,S,W}=E,IDS=Object.keys(W);
     if(hote&&p.w&&N.emp&&p.w!=N.emp&&!N.averti){N.averti=1;E.divers()}
     if(hote){const d=p.j+(j/1000)-G.t;if(Math.abs(d)>.35)G.t+=d;else G.t+=d*.05;if(Array.isArray(p.h)&&p.h.every(v=>typeof v=='number'&&isFinite(v)))E.tempete(p.h)}
     if(Array.isArray(p.e))for(const e of p.e)if(Array.isArray(e)&&e[0]>m.seq){m.seq=e[0];evt(m,e)}
+    {const b=a_(m.i);if(b&&b.dist)lireVue(b,p.o)}
     const a=String(p.a||'');for(let i=0;i+LA<=a.length;i+=LA){const id=D64[a[i]],b=a_(id);if(!b||!b.dist||!b.alive||!(b.bot?hote:id===m.i))continue;const f=de(a,i+1,2),[x,y,z]=lpos(a,i+3);if(!(f>=0&&x>-300&&y>-30&&z>-300))continue;acteur(b,m,t,f,x,y,z,a,i)}
     const v=String(p.v||'');for(let i=0;i+LV<=v.length;i+=LV){const c=E.CAR.vehs.find(c=>c.n===D64[v[i]]);if(!c||c.rider&&!c.rider.dist)continue;const [x,y,z]=lpos(v,i+1);if(!(x>-300&&y>-30&&z>-300))continue;c.own=m.i;c.dist=true;if(c.src!==m){c.src=m;c.sn=[]}const f=de(v,i+18,1);c.hp=de(v,i+15,2);c.st=de(v,i+17,1)/63;c.tb=!!(f&1);c.onG=!!(f&2);pousse(c,{t,x,y,z,yaw:de(v,i+10,2)/4095*P2,st:de(v,i+12,1)/31.5-1,vf:de(v,i+13,2)/30-60})}}
   const pousse=(o,s)=>{const L=o.sn||(o.sn=[]),d=L.at(-1);if(d&&Math.hypot(d.x-s.x,d.z-s.z)>14)L.length=0;if(d&&s.t<=d.t)return;L.push(s);if(L.length>14)L.shift()};
@@ -42,11 +53,11 @@ export function init(E){const {G,S,W}=E,IDS=Object.keys(W);
     const dn=de(a,i+22,1)-1;if(dn!=b.dance){if(dn>=0&&dn<E.nDanses)E.startDance(b,dn);else b.dance=-1}
     const vn=de(a,i+23,1)-1,v=vn<0?null:E.CAR.vehs.find(c=>c.n===vn)||null;if(v!==b.veh){if(b.veh){b.veh.rider=null;b.veh.last=b;b.veh=null}if(v&&!(v.rider&&!v.rider.dist&&m.i>N.moi)){if(v.rider)v.rider.dist?v.rider.veh=null:E.CAR.leave(v.rider);b.veh=v;v.rider=b;v.own=m.i;v.dist=true;if(v.src!==m){v.src=m;v.sn=[]}}}
     const cn=de(a,i+24,1)-1,c=cn<0?null:E.crabs[cn]||null;if(c!==b.crab){if(b.crab){b.crab.rider=null;b.crab=null}if(c&&!(c.rider&&!c.rider.dist)){if(c.rider)c.rider.crab=null;b.crab=c;c.rider=b}}
-    pousse(b,{t,x,y,z,yaw})}
+    pousse(b,{t,x,y,z,yaw,ly:b.oe?b.oe[0]:yaw,lp:b.oe?b.oe[1]:b.pitch,fin:!!b.oe})}
   // Position lissée : on affiche le passé très proche, entre deux envois reçus
-  function entre(o,k){const L=o.sn,m=o.src;if(!L?.length||!m)return null;const rt=now()-m.off-m.del;let i=L.length-1;while(i>0&&L[i-1].t>rt)i--;const b=L[i],a=L[i-1]||b,d=b.t-a.t;let q=d>0?(rt-a.t)/d:1;q=cl(q,0,1+Math.min(2,170/Math.max(d,1)));const r={};for(const n of k)r[n]=a[n]+(b[n]-a[n])*q;r.yaw=a.yaw+wrap(b.yaw-a.yaw)*Math.min(q,1);r.d=d/1000;r.a=a;r.b=b;r.fin=q>1.9;return r}
+  function entre(o,k){const L=o.sn,m=o.src;if(!L?.length||!m)return null;const rt=now()-m.off-m.del;let i=L.length-1;while(i>0&&L[i-1].t>rt)i--;const b=L[i],a=L[i-1]||b,d=b.t-a.t;let q=d>0?(rt-a.t)/d:1;q=cl(q,0,1+Math.min(2,170/Math.max(d,1)));const r={};for(const n of k)r[n]=a[n]+(b[n]-a[n])*q;r.yaw=a.yaw+wrap(b.yaw-a.yaw)*Math.min(q,1);r.q=Math.min(q,1);r.d=d/1000;r.a=a;r.b=b;r.fin=q>1.9;return r}
   N.suivre=(a,dt)=>{a.cd=(a.cd||0)-dt;a.swing-=dt;if(a.rl>0)a.rl=Math.max(.01,a.rl-dt);if(a.use>0)a.use=Math.max(.01,a.use-dt);if(a.hook){a.hook.t+=dt;if(a.hook.t>2.8)E.ARM.unhook(a)}if(a.mode=='whale')return;const r=entre(a,['x','y','z']);if(!r)return;const k=1-Math.exp(-18*dt),vx=r.d>0&&!r.fin?(r.b.x-r.a.x)/r.d:0,vy=r.d>0&&!r.fin?(r.b.y-r.a.y)/r.d:0,vz=r.d>0&&!r.fin?(r.b.z-r.a.z)/r.d:0;
-    a.vel.x+=(vx-a.vel.x)*k;a.vel.y+=(vy-a.vel.y)*k;a.vel.z+=(vz-a.vel.z)*k;a.pos.set(r.x,r.y,r.z);a.yaw=r.yaw;if(a.onG&&!a.veh&&!a.crab){const g=E.sol(a.pos.x,a.pos.y+.3,a.pos.z,a.ref);if(Math.abs(g-a.pos.y)<.45)a.pos.y=g}if(a.tirs>0&&!((a.tcd=(a.tcd||0)-dt)>0)){a.tirs--;a.tcd=a.tirs?.06:0;E.tir(a)}};
+    a.vel.x+=(vx-a.vel.x)*k;a.vel.y+=(vy-a.vel.y)*k;a.vel.z+=(vz-a.vel.z)*k;const y0=a.pos.y;a.pos.set(r.x,r.y,r.z);a.yaw=r.yaw;a.ly=r.a.ly+wrap(r.b.ly-r.a.ly)*r.q;a.lp=r.a.lp+(r.b.lp-r.a.lp)*r.q;a.fin_=r.b.fin;if(a.fin_&&a.dance<0)a.pitch=a.lp;if(a.onG&&!a.veh&&!a.crab){const g=E.sol(a.pos.x,a.pos.y+.3,a.pos.z,a.ref);if(Math.abs(g-a.pos.y)<.45)a.pos.y=g;const s=a.pos.y-y0;if(a===G.vu&&Math.abs(s)>.1&&Math.abs(s)<1)a.pas=cl((a.pas||0)-s,-.6,.6)}if(a.tirs>0&&!((a.tcd=(a.tcd||0)-dt)>0)){a.tirs--;a.tcd=a.tirs?.06:0;E.tir(a)}};
   N.suivreV=(v,dt)=>{const r=entre(v,['x','y','z','st','vf']);if(!r)return false;v.pos.set(r.x,r.y,r.z);v.yaw=r.yaw;v.steer=r.st;v.vf=r.fin?0:r.vf;v.spd=Math.abs(v.vf);v.vx=-Math.sin(v.yaw)*v.vf;v.vz=-Math.cos(v.yaw)*v.vf;v.vy=0;v.airT=v.onG?0:.5;return true};
   // ---------- Événements reçus ----------
   function evt(m,e){const [,k,...p]=e,by=a_(p[1]),t=a_(p[0]),I=v=>Number.isInteger(v);
@@ -74,7 +85,7 @@ export function init(E){const {G,S,W}=E,IDS=Object.keys(W);
   function parti(m){const a=a_(m.i);const h=N.mem.find(q=>q.la);if(h&&h.peer==N.peer){if(!N.hote)devenirHote();if(a?.alive){a.dist=false;if(a.mode=='whale'){a.alive=false;N.ev('k',a.id,-1,'une déconnexion');E.mort(a,null,'une déconnexion')}else E.die(a,null,'une déconnexion')}for(const v of E.CAR.vehs)if(v.own===m.i){v.own=N.moi;v.dist=false;v.sn=null;v.chg=G.t}}}
   function devenirHote(){N.hote=true;for(const a of G.all)if(a.bot&&a.dist){a.dist=false;E.reveil(a)}for(const v of E.CAR.vehs)if(!N.mem[v.own]?.la||v.own===undefined){v.own=N.moi;v.dist=false}for(const a of G.all)if(!a.bot&&a.alive&&a.id!=N.moi&&!N.mem[a.id]?.la){a.dist=false;E.die(a,null,'une déconnexion')}E.releve()}
   // ---------- Cycle de vie ----------
-  N.debut=(M,moi,s)=>{Object.assign(N,{on:true,moi,hote:moi==0,M,peer:M.r[moi][5],out:[],seq:0,muet:0,fant:0,recu:0,averti:0,err:''});salle=s;acc=0;n=0;DM.clear();DQ.clear();t0=coupeT=now();N.mem=M.r.map((r,i)=>({i,peer:r[5],n:0,seq:0,ack:0,la:true,vu:false,T:t0,off:null,del:140}));
+  N.debut=(M,moi,s)=>{COUPS.length=nCoup=0;Object.assign(N,{on:true,moi,hote:moi==0,M,peer:M.r[moi][5],out:[],seq:0,muet:0,fant:0,recu:0,averti:0,err:''});salle=s;acc=0;n=0;DM.clear();DQ.clear();t0=coupeT=now();N.mem=M.r.map((r,i)=>({i,peer:r[5],n:0,seq:0,ack:0,la:true,vu:false,T:t0,off:null,del:140}));
     try{ouvrier=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),66)'])));ouvrier.onmessage=()=>document.hidden&&E.fond()}catch{ouvrier=null}};
   N.fin=()=>{if(!N.on)return;N.on=false;N.hote=true;N.moi=0;N.mem=[];N.out=[];ouvrier?.terminate();ouvrier=null;try{salle()?.presence({p:null}).catch(()=>{})}catch{}};
   N.avant=()=>{if(N.on)recevoir()};N.apres=dt=>{if(N.on)envoi(dt)};N.reste=()=>N.mem.filter(m=>m.la).length;return N}
