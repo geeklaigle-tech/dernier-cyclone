@@ -4,7 +4,7 @@
 import * as T from './three.module.min.js';
 const PI=Math.PI,TAN=Math.tan(15*PI/180),FOND=.72,TROU=.92,BORD=.394;// BORD : rayon de la porte, en part de la largeur de sa case
 const V=(x,y,z)=>new T.Vector3(x,y,z),lisse=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x)),part=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)));
-let ren,tel,sc,cam,cible,quad,qsc,qcam,point,cle,mur,poussiere,rais,vapeur,mats,G,portes=[],plan='',t=0,flash=0,W=0,H=0;
+let ren,tel,sc,cam,cible,quad,psc,qsc,qcam,point,cle,mur,poussiere,rais,vapeur,mats,G,portes=[],plan='',t=0,flash=0,W=0,H=0;
 
 // ---------- Formes ----------
 // Pièce tournée : profil [rayon, z] suivi du centre vers l'extérieur ; chaque arête est adoucie pour accrocher la lumière
@@ -21,14 +21,14 @@ function souder(L){const p=[],n=[],u=[];for(const [g0,m] of L){const g=(g0.index
 const rond=(n,f,d=0)=>[...Array(n)].map((_,i)=>f((i+d)/n*2*PI,i));
 
 // ---------- Matières ----------
-function toile(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const x=new T.CanvasTexture(c);x.wrapS=x.wrapT=T.RepeatWrapping;x.anisotropy=8;return x}
+function toile(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const x=new T.CanvasTexture(c);x.wrapS=x.wrapT=T.RepeatWrapping;x.anisotropy=4;return x}
 // Métal brossé : des rayures fines dans le sens du tournage
 const brosse=()=>{let s=7;const R=()=>(s=s*16807%2147483647)/2147483647;return toile(512,512,(x,w,h)=>{x.fillStyle='#999';x.fillRect(0,0,w,h);for(let i=0;i<5200;i++){const v=R()*255|0;x.fillStyle=`rgba(${v},${v},${v},${.03+R()*.09})`;const l=60+R()*420,a=R()*w,y=R()*h|0;x.fillRect(a,y,l,1);x.fillRect(a-w,y,l,1)}})};
 function decor(){const s=new T.Scene(),b=(c,k,w,h,...p)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:T.DoubleSide}));m.position.set(...p);m.lookAt(0,0,0);s.add(m)};
   s.add(new T.Mesh(new T.SphereGeometry(20,24,12),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){gl_FragColor=vec4(mix(vec3(.02,.035,.045),vec3(.16,.25,.30),smoothstep(-.7,.9,p.y)),1.);}'})));
   b(0xffe9c8,9,9,3,-3,9,6);b(0x9fe0ff,4.5,2.2,10,-12,1,5);b(0xffc98a,3.6,2,9,12,0,6);b(0xffffff,2.4,7,1.1,0,3.5,13);b(0x7fc8d8,.9,14,3,0,-10,6);return s}
 function matieres(){const br=brosse(),br2=br.clone();br2.repeat.set(.22,.62);br2.needsUpdate=true;const m=(c,o)=>new T.MeshStandardMaterial({color:c,metalness:1,roughness:.4,envMapIntensity:1,...o});
-  return{acier:m(0x9dbac4,{roughness:.62,roughnessMap:br,bumpMap:br,bumpScale:.3}),sombre:m(0x3d5a66,{roughness:.72,roughnessMap:br,bumpMap:br,bumpScale:.2}),laiton:m(0xf0b04a,{roughness:.46,roughnessMap:br,bumpMap:br,bumpScale:.12}),chrome:m(0xe4eef2,{roughness:.16}),rouge:m(0xe8371c,{metalness:0,roughness:.24}),plaque:m(0x54808f,{roughness:.74,metalness:.85,roughnessMap:br2,bumpMap:br2,bumpScale:.12}),creux:m(0x16262d,{roughness:.8,metalness:.6})}}
+  return{acier:m(0x9dbac4,{roughness:.62,roughnessMap:br}),sombre:m(0x3d5a66,{roughness:.72,roughnessMap:br}),laiton:m(0xf0b04a,{roughness:.46,roughnessMap:br}),chrome:m(0xe4eef2,{roughness:.16}),rouge:m(0xe8371c,{metalness:0,roughness:.24}),plaque:m(0x54808f,{roughness:.74,metalness:.85,roughnessMap:br2}),creux:m(0x16262d,{roughness:.8,metalness:.6})}}
 
 // ---------- La porte ----------
 const VERROUS=[30,90,150,210,270,330].map(a=>a*PI/180),CH=-1.21,CZ=.3;
@@ -50,7 +50,8 @@ function geometries(){const f=(a,r,z,x=0)=>M(Math.cos(a)*r,Math.sin(a)*r,z,0,0,a
   g.vRouge=souder(rond(4,a=>[tour([[0,.2],[.045,.195],[.07,.16],[.062,.09],[.042,.02],[.05,0],[.05,-.02]],24,.02),new T.Matrix4().multiplyMatrices(f(a,.47,.35),M(0,0,0,0,PI/2))],.5));
   g.disque=new T.CircleGeometry(TROU+.02,64);g.voyant=tour([[0,.03],[.02,.028],[.032,.012],[.034,0]],18,.006);g.anneau=new T.RingGeometry(1.25,1.95,72,1);return g}
 const COUL=[0xb9c8cf,0xffa565,0x6ff0dd,0xffcf5a].map(c=>new T.Color(c));
-function porte(){const g=new T.Group(),b=new T.Group(),v=new T.Group(),m=(geo,mat,o=g)=>{const x=new T.Mesh(geo,mat);x.castShadow=x.receiveShadow=true;o.add(x);return x};
+// Du plus proche au plus lointain, pour ne pas calculer ce qui sera caché : volant, battant, bâti, puis le mur
+function porte(){const g=new T.Group(),b=new T.Group(),v=new T.Group(),m=(geo,mat,o=g)=>{const x=new T.Mesh(geo,mat);x.castShadow=x.receiveShadow=true;x.renderOrder=o==v?-3:o==g?-1:-2;o.add(x);return x};
   m(G.bAcier,mats.acier);m(G.bLaiton,mats.laiton);m(G.bSombre,mats.sombre);m(G.bChrome,mats.chrome);
   const co=m(G.couloir,new T.ShaderMaterial({uniforms:{c:{value:new T.Color()},k:{value:0}},vertexShader:'varying float z;varying vec2 q;void main(){z=position.z;q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float z;varying vec2 q;uniform vec3 c;uniform float k;void main(){float f=smoothstep(-.31,-.72,z),l=smoothstep(.05,.0,abs(z+.52));gl_FragColor=vec4(vec3(.012,.02,.025)+c*k*(.06+f*.3+l*.9),1.);}'}));co.castShadow=false;
   const di=new T.Mesh(G.disque,new T.ShaderMaterial({transparent:true,uniforms:{i:{value:null},o:{value:0}},vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -63,7 +64,6 @@ function porte(){const g=new T.Group(),b=new T.Group(),v=new T.Group(),m=(geo,ma
   const om=new T.Mesh(G.anneau,new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p;void main(){float r=length(p-vec2(.03,-.07));gl_FragColor=vec4(0.,.01,.015,.72*pow(smoothstep(1.72,1.22,r),1.6));}'}));om.position.z=.012;om.material.polygonOffset=true;om.material.polygonOffsetFactor=om.material.polygonOffsetUnits=-2;g.add(om);
   sc.add(g);return{g,b,v,ve,vo,di,co,om,ang:0,dev:0,tr:0,surv:0,vise:0,r:0,img:null}}
 // Pose d'une porte. ang : ouverture en radians, dev : verrous retirés 0-1, tr : tours de volant
-let bouge='';
 function poser(p){p.b.rotation.y=-p.ang;p.v.rotation.z=-(p.tr*2*PI+p.surv*.3);p.ve.forEach((x,i)=>{const r=.86-.2*p.dev,a=VERROUS[i];x.position.x=Math.cos(a)*r;x.position.y=Math.sin(a)*r});
   p.vo.forEach((m,i)=>{const on=p.dev>=1||p.tr>(i+1)*.42;m.emissive.set(on?0x37ff7a:0xff2a10);m.emissiveIntensity=on?2.6:1.5+p.surv*1.5});const u=p.co.material.uniforms;u.c.value.copy(COUL[p.r]);u.k.value=Math.min(1,p.ang*3);p.co.visible=p.ang>.001;p.di.visible=!!p.img&&p.ang>.001&&p.di.material.uniforms.o.value>.002;p.di.renderOrder=2}
 
@@ -76,14 +76,14 @@ function murer(L,u){if(mur){sc.remove(mur);mur.traverse(o=>o.geometry?.dispose()
   const col=xs.length?xs:[0],lw=dx-.34;col.forEach(x=>rang(x,lw,!!xs.length));const g0=Math.min(...col)-dx/2,d0=Math.max(...col)+dx/2;for(let x=g0,k=0;x>-lx&&k<8;x-=1.9,k++)rang(x-1.12,1.86);for(let x=d0,k=0;x<lx&&k<8;x+=1.9,k++)rang(x+1.12,1.86);
   // Entre les plaques, un montant de laiton
   for(const x of [g0,...col.map(x=>x+dx/2)])tubes.push([tige(.075,ly*2+1,24),M(x,0,.0,PI/2)],...[-1,1].flatMap(s=>[-.02,.02].map(()=>[tour([[.075,.06],[.11,.05],[.12,.03],[.12,-.03],[.11,-.05],[.075,-.06]],28,.008),M(x,cy+s*1.32,0,PI/2)])));
-  const m=(L,mat,o)=>{if(!L.length)return;const x=new T.Mesh(souder(L),mat);x.castShadow=!!o;x.receiveShadow=true;mur.add(x)};m(plaques,mats.plaque);m(rivets,mats.acier);m(tubes,mats.laiton,1);
-  const f=new T.Mesh(new T.PlaneGeometry(lx*3,ly*3),mats.creux);f.position.z=-.075;f.receiveShadow=true;if(!xs.length)mur.add(f);else{const s=new T.Shape();s.moveTo(-lx*1.5,-ly*1.5);s.lineTo(lx*1.5,-ly*1.5);s.lineTo(lx*1.5,ly*1.5);s.lineTo(-lx*1.5,ly*1.5);xs.forEach(x=>{const c=new T.Path();c.absarc(x,y0,1.2,0,2*PI,true);s.holes.push(c)});f.geometry=new T.ShapeGeometry(s,32);mur.add(f)}
+  const m=(L,mat,o)=>{if(!L.length)return;const x=new T.Mesh(souder(L),mat);x.castShadow=!!o;x.renderOrder=1;x.receiveShadow=true;mur.add(x)};m(plaques,mats.plaque);m(rivets,mats.acier);m(tubes,mats.laiton,1);
+  const f=new T.Mesh(new T.PlaneGeometry(lx*3,ly*3),mats.creux);f.position.z=-.075;f.receiveShadow=true;f.renderOrder=2;if(!xs.length)mur.add(f);else{const s=new T.Shape();s.moveTo(-lx*1.5,-ly*1.5);s.lineTo(lx*1.5,-ly*1.5);s.lineTo(lx*1.5,ly*1.5);s.lineTo(-lx*1.5,ly*1.5);xs.forEach(x=>{const c=new T.Path();c.absarc(x,y0,1.2,0,2*PI,true);s.holes.push(c)});f.geometry=new T.ShapeGeometry(s,32);mur.add(f)}
   sc.add(mur)}
 
 // ---------- Effets : poussière, rayons, vapeur ----------
 const PLUS={transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor};
 function effets(){const n=tel?70:130,a=new Float32Array(n*3),e=new Float32Array(n);for(let i=0;i<n;i++){a[i*3]=(Math.random()-.5)*11;a[i*3+1]=(Math.random()-.5)*7;a[i*3+2]=.4+Math.random()*4;e[i]=Math.random()}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));g.setAttribute('e',new T.BufferAttribute(e,1));
-  poussiere=new T.Points(g,new T.ShaderMaterial({...PLUS,uniforms:{t:{value:0},h:{value:1},x:{value:0}},vertexShader:'attribute float e;uniform float t,h,x;varying float k;void main(){vec3 p=position;p.x+=x+sin(t*.13+e*40.)*.5;p.y+=mod(e*7.+t*.05*(.4+e),7.)-3.5-position.y*.2;p.z+=sin(t*.1+e*70.)*.4;vec4 q=modelViewMatrix*vec4(p,1.);k=(.35+.65*sin(t*(.5+e)+e*90.))*smoothstep(.8,2.5,-q.z);gl_PointSize=h*(.012+e*.02)/-q.z;gl_Position=projectionMatrix*q;}',fragmentShader:'varying float k;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(1.,.82,.5)*max(k,0.)*.5*smoothstep(.5,0.,d),0.);}'}));poussiere.frustumCulled=false;sc.add(poussiere);
+  poussiere=new T.Points(g,new T.ShaderMaterial({...PLUS,depthTest:false,uniforms:{t:{value:0},h:{value:1},x:{value:0}},vertexShader:'attribute float e;uniform float t,h,x;varying float k;void main(){vec3 p=position;p.x+=x+sin(t*.13+e*40.)*.5;p.y+=mod(e*7.+t*.05*(.4+e),7.)-3.5-position.y*.2;p.z+=sin(t*.1+e*70.)*.4;vec4 q=modelViewMatrix*vec4(p,1.);k=(.35+.65*sin(t*(.5+e)+e*90.))*smoothstep(.8,2.5,-q.z);gl_PointSize=h*(.012+e*.02)/-q.z;gl_Position=projectionMatrix*q;}',fragmentShader:'varying float k;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(1.,.86,.62)*max(k,0.)*.75*smoothstep(.5,0.,d),0.);}'}));poussiere.frustumCulled=false;psc.add(poussiere);
   // Rayons qui sortent du trou quand la porte s'écarte
   rais=new T.Mesh(new T.PlaneGeometry(9,9),new T.ShaderMaterial({...PLUS,depthTest:true,uniforms:{t:{value:0},k:{value:0},f:{value:0},c:{value:new T.Color()}},vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p;uniform float t,k,f;uniform vec3 c;void main(){float r=length(p),a=atan(p.y,p.x);float s=.5+.5*sin(a*7.+t*.35),q=.5+.5*sin(a*13.-t*.5+1.),w=.5+.5*sin(a*23.+t*.22);float l=(s*q*.8+w*.25)*smoothstep(4.3,.8,r)*smoothstep(.55,1.,r);float h=exp(-max(r-.95,0.)*2.6)*.3*smoothstep(.86,1.02,r);gl_FragColor=vec4(c*(k*(l*.34+h)+f*(1.3*smoothstep(1.05,.2,r)+.9*exp(-max(r-.9,0.)*1.5))),0.);}'}));rais.position.z=.02;rais.renderOrder=5;rais.visible=false;sc.add(rais);
   // Bouffée d'air sous pression au moment où les verrous lâchent
@@ -92,14 +92,18 @@ function effets(){const n=tel?70:130,a=new Float32Array(n*3),e=new Float32Array(
 
 // ---------- Mise en place ----------
 export function init(r,tactile){ren=r;tel=tactile}
-function batir(){sc=new T.Scene();cam=new T.PerspectiveCamera(30,1,.2,50);const pm=new T.PMREMGenerator(ren),cb=ren.getRenderTarget();sc.environment=pm.fromScene(decor(),.02).texture;pm.dispose();ren.setRenderTarget(cb);mats=matieres();G=geometries();
-  cle=new T.DirectionalLight(0xffe3bd,2.6);cle.castShadow=true;cle.shadow.mapSize.setScalar(tel?1024:2048);cle.shadow.bias=-.0006;cle.shadow.normalBias=.012;cle.shadow.radius=3;cle.shadow.autoUpdate=false;sc.add(cle,cle.target);const f=new T.DirectionalLight(0xbfe2f0,.3);f.position.set(6,-2,6);sc.add(f);point=new T.PointLight(0xffffff,0,7,1.6);sc.add(point);effets();
+function batir(){if(sc)return;psc=new T.Scene();sc=new T.Scene();cam=new T.PerspectiveCamera(30,1,.2,50);const pm=new T.PMREMGenerator(ren),cb=ren.getRenderTarget();sc.environment=pm.fromScene(decor(),.02).texture;pm.dispose();ren.setRenderTarget(cb);mats=matieres();G=geometries();
+  cle=new T.DirectionalLight(0xffe3bd,2.6);cle.castShadow=true;cle.shadow.mapSize.setScalar(tel?768:1536);cle.shadow.bias=-.0006;cle.shadow.normalBias=.012;cle.shadow.radius=3;cle.shadow.autoUpdate=false;sc.add(cle,cle.target);point=new T.PointLight(0xffffff,0,7,1.6);sc.add(point);effets();
   quad=new T.Mesh(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3)),new T.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{i:{value:null},v:{value:1}},vertexShader:'varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader:'varying vec2 q;uniform sampler2D i;uniform float v;void main(){vec4 c=texture2D(i,q);vec3 x=max(c.rgb,0.);float r=length((q-.5)*vec2(1.15,1.));x*=mix(1.,1.-.62*smoothstep(.28,.82,r),v*c.a);x*=mix(1.,1.-.4*smoothstep(.72,1.,q.y),v*c.a);x=clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);x=pow(x,vec3(1./2.2));x+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;gl_FragColor=vec4(x,c.a);}'}));quad.frustumCulled=false;qsc=new T.Scene();qsc.add(quad);qcam=new T.Camera()}
+// Construit la salle un peu d'avance, pendant qu'on regarde un autre rayon : l'arrivée sur l'onglet ne coûte plus rien
+let prete=false;
+export function preparer(){if(prete)return;prete=true;setTimeout(()=>{batir();while(portes.length<3)portes.push(porte());const c=ren.getRenderTarget(),s=ren.shadowMap.type;viser();ren.shadowMap.type=T.PCFShadowMap;ren.setRenderTarget(cible);ren.compileAsync(sc,cam).catch(()=>{});ren.setRenderTarget(c);ren.shadowMap.type=s},350)}
 // Aligne les portes sur leurs cases à l'écran. L : [{x,y,s}] en pixels, E : [{ouvert,r,img}]
-export function placer(L,E){if(!sc)batir();W=innerWidth;H=innerHeight;const s=L[0]?.s||Math.min(W*.24,H*.5),u=1/(s*BORD),P=L.map(c=>({x:(c.x-W/2)*u,y:-(c.y-H/2)*u})),k=[W,H,...L.flatMap(c=>[c.x,c.y,c.s])].map(v=>Math.round(v)).join();
-  salle.d=H*u/2/TAN;while(portes.length<L.length)portes.push(porte());portes.forEach((p,i)=>{p.g.visible=i<L.length;if(P[i])p.g.position.set(P[i].x,P[i].y,0);const e=E[i];if(!e)return;p.r=e.r;if(e.img&&p.img!=e.img){p.img=e.img;const x=new T.CanvasTexture(e.img);x.generateMipmaps=true;x.minFilter=T.LinearMipmapLinearFilter;p.di.material.uniforms.i.value?.dispose();p.di.material.uniforms.i.value=x}if(!e.img)p.img=null;if(!p.libre){p.ang=e.ouvert?large(p):0;p.dev=e.ouvert?1:0;p.tr=e.ouvert?1.5:0;p.di.material.uniforms.o.value=1}});
+export function placer(L,E){prete=true;batir();W=innerWidth;H=innerHeight;const s=L[0]?.s||Math.min(W*.24,H*.5),u=1/(s*BORD),P=L.map(c=>({x:(c.x-W/2)*u,y:-(c.y-H/2)*u})),k=[W,H,...L.flatMap(c=>[c.x,c.y,c.s])].map(v=>Math.round(v)).join();
+  salle.d=H*u/2/TAN;while(portes.length<L.length)portes.push(porte());portes.forEach((p,i)=>{p.g.visible=i<L.length;if(P[i])p.g.position.set(P[i].x,P[i].y,0);const e=E[i];if(!e)return;p.r=e.r;if(e.img&&p.img!=e.img){p.img=e.img;p.no=++numero;const x=new T.CanvasTexture(e.img);x.generateMipmaps=true;x.minFilter=T.LinearMipmapLinearFilter;p.di.material.uniforms.i.value?.dispose();p.di.material.uniforms.i.value=x}if(!e.img)p.img=null;if(!p.libre){p.ang=e.ouvert?large(p):0;p.dev=e.ouvert?1:0;p.tr=e.ouvert?1.5:0;p.di.material.uniforms.o.value=1}});
   if(k!=plan){plan=k;murer(P,u);const xs=P.map(p=>p.x),c=xs.length?(Math.min(...xs)+Math.max(...xs))/2:0,y=P[0]?.y||0,l=xs.length?(Math.max(...xs)-Math.min(...xs))/2+2.4:4;cle.position.set(c-3.4,y+6.5,8);cle.target.position.set(c,y,0);Object.assign(cle.shadow.camera,{left:-l,right:l,top:3.4,bottom:-3.4,near:1,far:18});cle.shadow.camera.updateProjectionMatrix();poussiere.material.uniforms.x.value=c}}
+let numero=0;
 // Dans la salle, chaque battant s'ouvre assez pour montrer son trou sans couvrir le coffre voisin
 const GRAND=2.02,large=p=>{const x=p.g.position.x;return x>.5?2.2:x<-.5?1.62:1.8};
 // ---------- Caméra ----------
@@ -124,8 +128,16 @@ export function ranger(n,q,o){const p=portes[n];p.libre=true;p.dev=1;p.tr=1.5;p.
 export function relacher(){for(const p of portes)p.libre=false;if(!sc)return;flash=0;point.intensity=0;rais.visible=vapeur.visible=false}
 export const survol=(n,v)=>{const p=portes[n];if(p)p.vise=v};
 // ---------- Dessin ----------
-export function dessiner(dt,sur){t+=dt;const pr=Math.min(ren.getPixelRatio(),Math.sqrt((tel?1.3e6:3.2e6)/(W*H))),w=Math.round(W*pr),h=Math.round(H*pr);if(!cible||cible.width!=w||cible.height!=h){cible?.dispose();cible=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples:4})}
-  for(const p of portes)if(p.g.visible){p.surv+=((p.libre?0:p.vise)-p.surv)*Math.min(1,dt*9);poser(p)}const b=plan+portes.map(p=>p.g.visible?[p.ang.toFixed(3),p.dev.toFixed(2),p.tr.toFixed(3),p.surv.toFixed(2)]:0).join();if(b!=bouge){bouge=b;cle.shadow.needsUpdate=true}const hp=h/(2*TAN);poussiere.material.uniforms.t.value=rais.material.uniforms.t.value=t;poussiere.material.uniforms.h.value=vapeur.material.uniforms.h.value=hp;rais.material.uniforms.f.value=flash;if(flash>0)rais.visible=true;
-  const c0=ren.getClearColor(new T.Color()),a0=ren.getClearAlpha(),ac=ren.autoClear,se=ren.shadowMap.enabled,sn=ren.shadowMap.autoUpdate;ren.shadowMap.enabled=ren.shadowMap.autoUpdate=true;ren.setClearColor(0,0);ren.autoClear=true;ren.setRenderTarget(cible);ren.render(sc,cam);ren.setRenderTarget(null);ren.setClearColor(c0,a0);
-  ren.setViewport(0,0,W,H);ren.autoClear=!sur;quad.material.uniforms.i.value=cible.texture;ren.render(qsc,qcam);ren.autoClear=ac;ren.shadowMap.enabled=se;ren.shadowMap.autoUpdate=sn}
+// Le mur n'est redessiné que si quelque chose a bougé ; sinon on repose l'image gardée, et seule la poussière flotte par-dessus.
+// Porte ouverte et caméra posée : les rayons tournent si lentement qu'une image sur quatre suffit
+let bouge='',avant='',passe=0,ombre=0,fin=1,hier=0,lent=0,vues=0,sale=true,calmes=0;const PV=new T.Matrix4();
+function viser(){W=innerWidth;H=innerHeight;const pr=Math.min(ren.getPixelRatio(),Math.sqrt((tel?.8e6:2.1e6)/(W*H)))*(calmes>9&&!rais.visible?1:fin),w=Math.round(W*pr),h=Math.round(H*pr);if(cible&&cible.width==w&&cible.height==h)return;cible?.dispose();cible=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples:4});sale=true}
+// Appareil à la peine pendant un mouvement : on allège l'image du mur par petits crans. Une fois la caméra posée, l'image nette revient
+function mesurer(){const n=performance.now(),d=n-hier;hier=n;if(d>200)return;lent+=d;if(++vues<14)return;if(lent/vues>23&&fin>.6)fin=Math.max(.6,fin*.84);lent=vues=0}
+export function dessiner(dt,sur){t+=dt;viser();const h=cible.height;for(const p of portes)if(p.g.visible){const v=p.libre?0:p.vise;p.surv+=(v-p.surv)*Math.min(1,dt*9);if(Math.abs(v-p.surv)<.004)p.surv=v}
+  const b=plan+portes.map(p=>p.g.visible?[p.ang.toFixed(3),p.dev.toFixed(2),p.tr.toFixed(3),p.surv.toFixed(2)]:0).join(),e=b+PV.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).elements.map(v=>v.toFixed(4)).join()+portes.map(p=>p.g.visible&&p.img?p.no+'/'+p.di.material.uniforms.o.value.toFixed(3):'').join()+[flash,point.intensity,vapeur.visible&&vapeur.material.uniforms.q.value].map(v=>(+v).toFixed(3)).join(),neuf=e!=avant;calmes=neuf?0:calmes+1;
+  const c0=ren.getClearColor(new T.Color()),a0=ren.getClearAlpha(),ac=ren.autoClear;
+  if(neuf||sale||rais.visible&&++passe%4==0){if(neuf)mesurer();avant=e;sale=false;portes.forEach(p=>p.g.visible&&poser(p));if(b!=bouge&&(++ombre%2||!portes.some(p=>p.libre))){bouge=b;cle.shadow.needsUpdate=true}rais.material.uniforms.t.value=t;vapeur.material.uniforms.h.value=h/(2*TAN);rais.material.uniforms.f.value=flash;if(flash>0)rais.visible=true;
+    const sm=ren.shadowMap,se=sm.enabled,sn=sm.autoUpdate,st=sm.type;sm.enabled=sm.autoUpdate=true;sm.type=T.PCFShadowMap;ren.setClearColor(0,0);ren.autoClear=true;ren.setRenderTarget(cible);ren.render(sc,cam);ren.setRenderTarget(null);ren.setClearColor(c0,a0);sm.enabled=se;sm.autoUpdate=sn;sm.type=st}
+  ren.setViewport(0,0,W,H);ren.autoClear=!sur;quad.material.uniforms.i.value=cible.texture;ren.render(qsc,qcam);ren.autoClear=false;poussiere.material.uniforms.t.value=t;poussiere.material.uniforms.h.value=ren.domElement.height/(2*TAN);ren.render(psc,cam);ren.autoClear=ac}
 export function liberer(){cible?.dispose();cible=null}
