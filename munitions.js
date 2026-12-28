@@ -17,7 +17,7 @@ export const DE={pistol:'legere',smg:'legere',gymnote:'legere',ar:'moyenne',harp
 export const reserve=()=>Object.fromEntries(Object.keys(MUN).map(k=>[k,0]));
 
 // ---------- Boîtes de munitions : au sol ou posées sur les meubles ----------
-// Coffret de métal vert-de-gris cerclé de laiton. b : la caisse et ses balles, c : le couvercle, dont l'origine est la charnière (arrière, y = HB)
+// Modèle : nautile équipé (modeles/objets.py). Formes simples de secours ci-dessous : coffret cerclé de laiton. b : la caisse et ses balles, c : le couvercle, dont l'origine est la charnière (arrière, y = HB)
 const VER=0x2c7a78,VEC=0x3f9a94,VEF=0x1d5557,HB=.205;
 export const BOITE={hb:HB,zb:-.165,
   b:[[B(.5,.03,.34),VEF,0,.015,0],[B(.48,.18,.025),VER,0,.11,.155],[B(.48,.18,.025),VER,0,.11,-.155],[B(.025,.18,.32),VER,-.235,.11,0],[B(.025,.18,.32),VER,.235,.11,0],[B(.44,.02,.29),0x3a2415,0,.1,0],
