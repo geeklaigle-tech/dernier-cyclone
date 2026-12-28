@@ -28,7 +28,7 @@ export const BOITE={hb:HB,zb:-.165,
   c:[[B(.5,.05,.34),VEC,0,.025,.165],[B(.4,.022,.25),VER,0,.058,.165],...[-1,1].map(x=>[B(.05,.062,.35),LAI,x*.165,.03,.165]),...[-.165,.165].map(x=>[B(.05,.08,.018),LAI,x,-.01,.343]),
     ...[-1,1].map(x=>[B(.022,.05,.022),ACI,x*.075,.085,.165]),[B(.19,.024,.036),0x8a4f2c,0,.115,.165]]};
 // Dessus libres des meubles : [chance, puis x, y, z, angle de chaque place], relevés sur les modèles, à côté des objets déjà posés
-export const PLATS={3:[.32,[0,.985,0,0]],4:[.2,[0,1.1,0,0]],17:[.12,[0,.775,0,0]],18:[.45,[-.3,.835,.24,0],[.42,.835,-.18,1.5708],[-.6,.835,.18,1.5708]],23:[.7,[-.18,1,.1,1.5708]],24:[.1,[0,.518,-.1,0]],35:[.5,[0,.775,.54,0]]};
+export const PLATS={3:[.32,[0,.985,0,0]],4:[.2,[0,1.1,0,0]],17:[.12,[0,.775,0,0]],18:[.45,[-.3,.835,.24,0],[.42,.835,-.18,1.5708],[-.6,.835,.18,1.5708]],23:[.7,[-.2,1,0,1.5708]],24:[.1,[0,.518,-.15,0]],35:[.5,[0,.775,.54,0]]};
 // Deux genres différents par boîte, les roquettes plus rares
 const TIRAGE=[['legere',30,.3],['moyenne',20,.28],['cartouche',6,.21],['lourde',4,.13],['roquette',2,.08]];
 export function contenu(R){const L=[...TIRAGE],r=[];while(r.length<2){let q=R()*L.reduce((s,l)=>s+l[2],0),i=0;while(i<L.length-1&&(q-=L[i][2])>0)i++;const [k,n]=L.splice(i,1)[0];r.push([k,n])}return r}

@@ -60,7 +60,7 @@ function meubler(b,E){const {t,et,esc,ti}=b,wide=et[0].size;
       else if(k0=='lampe'){const [i,j]=cases[(lam++*3+1)%cases.length];if(!(esc[f]&&esc[f].x==i&&esc[f].z==j)){const top=!et[f+1]?.has(key(i,j))&&b.W.some(q=>q.t!='p'&&q.f==f+1),x=i*4+2,z=j*4+2;E.deco('suspension',x,y+(top?3.55:2.9),z,0);E.lum(x,y+(top?2.75:2.15),z,0)}}
       else{const k=k0=='S'?25+ti:k0;(k==18||k0=='S'||k==28)?centre(k):contre(k)}}
     // Une boîte de munitions au pied d'un mur, dans un étage sur trois
-    if(R()<.34)for(let g=0;g<16;g++){const m=pick(murs),u=rr(-1.5,1.5),d=1.52,x=(m.i+.5)*4+m.a*d+m.c*u,z=(m.j+.5)*4+m.c*d+m.a*u;if(oc(x,z,.3,.3)||oc(x-m.a*.95,z-m.c*.95,.45,.45,0))continue;E.boite(x,y,z,Math.atan2(-m.a,-m.c)+rr(-.06,.06));break}}}
+    if(R()<.34)for(let g=0;g<16;g++){const m=pick(murs),u=rr(-1.4,1.4),d=1.45,x=(m.i+.5)*4+m.a*d+m.c*u,z=(m.j+.5)*4+m.c*d+m.a*u;if(oc(x,z,.38,.38)||oc(x-m.a*.95,z-m.c*.95,.45,.45,0))continue;E.boite(x,y,z,Math.atan2(-m.a,-m.c)+rr(-.06,.06));break}}}
 
 // ---------- Extérieurs de la ville : jardins, clôtures, bancs, puits ----------
 export function dehors(t,ti,E){const cx=Math.round(t.x/4)*4,cz=Math.round(t.z/4)*4,B=villes([])[ti],libre=(x,z,m)=>!B.some(b=>b.W.some(q=>x>q.x*4-m&&x<(q.x+q.w)*4+m&&z>q.z*4-m&&z<(q.z+q.d)*4+m)||b.po.some(p=>hyp((p.i+.5+DIRS[p.s][0]*.8)*4-x,(p.j+.5+DIRS[p.s][1]*.8)*4-z)<1.6));
