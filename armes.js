@@ -21,7 +21,7 @@ export function init(E){
   // Jamais montrées : elles gardent prêtes les matières des effets rares
   const re=new T.Group();re.visible=false;for(const m of [bubM,flM[0],scM,roM])re.add(new T.Mesh(flG,m));scene.add(re);
   // Bord irisé pour que la bulle se lise de loin
-  bubM.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <opaque_fragment>','float fr=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),1.8);diffuseColor.a=mix(.16,.92,fr);outgoingLight=mix(outgoingLight,mix(vec3(.55,.95,1.),vec3(1.,.55,.8),.5+.5*sin(normal.y*5.+normal.x*3.)),fr*.8);\n#include <opaque_fragment>')};
+  bubM.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <opaque_fragment>','float fr=pow(max(0.,1.-abs(dot(normalize(normal),normalize(vViewPosition)))),1.8);diffuseColor.a=mix(.16,.92,fr);outgoingLight=mix(outgoingLight,mix(vec3(.55,.95,1.),vec3(1.,.55,.8),.5+.5*sin(normal.y*5.+normal.x*3.)),fr*.8);\n#include <opaque_fragment>')};
   const mid=a=>V(a.pos.x,a.pos.y+1.05+E.lift(a),a.pos.z),gunP=(a,dir,k=.95)=>{const o=E.eye(a);return V(o.x+Math.cos(a.yaw)*.29,o.y-.18,o.z-Math.sin(a.yaw)*.29).addScaledVector(dir,k)};
   function bolt(a,b){const n=Math.max(2,Math.min(6,a.distanceTo(b)/3|0)),d=b.clone().sub(a);let p=a.clone();for(let i=1;i<=n;i++){const q=a.clone().addScaledVector(d,i/n);if(i<n)q.add(V((R()-.5)*.9,(R()-.5)*.9,(R()-.5)*.9));const m=bolts[bi++%48];m.position.lerpVectors(p,q,.5);m.lookAt(q);m.scale.set(1,1,p.distanceTo(q));m.l=.07+R()*.05;m.visible=true;p=q}}
   const dmg=(t,d,by,head)=>E.damage(t,d*E.dmul(by,t),by,null,head);

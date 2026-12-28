@@ -26,7 +26,7 @@ vec4 v=viewMatrix*vec4(p+lieu.xyz,1.);if(gen.x>2.5)v.xy+=dec*(1.+o*.5);gl_Positi
     fragmentShader:`uniform float t;varying vec3 vG;varying vec2 vC;varying vec3 vE;varying float vF;
 void main(){float k=vG.x,v=vG.z,u=vG.y,a=0.,q=t+vE.z*37.;vec3 F=vec3(.04,.70,1.),J=vec3(.30,.90,1.),C;
 float pouls=.86+.14*sin(q*1.7);
-if(k<1.5){float r=.8+.2*sin(u*4.+q*.5)*sin(u*2.6-q*.35),f=1.-v;a=(pow(f,2.)*.5*r+pow(f,5.)*.22)*smoothstep(1.,.55,abs(u))*(k<.5?.9*smoothstep(.04,.5,abs(vF)):.75*smoothstep(.0,.55,abs(vF)));C=mix(F,J,f*f);}
+if(k<1.5){float r=.8+.2*sin(u*4.+q*.5)*sin(u*2.6-q*.35),f=max(0.,1.-v);a=(pow(f,2.)*.5*r+pow(f,5.)*.22)*smoothstep(1.,.55,abs(u))*(k<.5?.9*smoothstep(.04,.5,abs(vF)):.75*smoothstep(.0,.55,abs(vF)));C=mix(F,J,f*f);}
 else if(k<2.5){float f=1.-v;a=f*f*f*.55;C=F;}
 else if(k<3.5){float d=length(vC)/1.7;a=pow(max(0.,1.-d),2.)*.66*smoothstep(-.6,.15,vC.y);C=mix(F,J,.12);}
 else{float d=length(vC)/.034;a=(exp(-d*d*6.)+.35*max(0.,1.-d))*sin(v*3.14)*.95;C=mix(F,vec3(1.,.93,.62),step(.5,fract(u*7.)));}
@@ -64,7 +64,7 @@ else{float l=fract(t*(.22+.12*fract(gen.y*7.3))+gen.y*5.7+etat.w),a=gen.y*39.+t*
 gl_Position=projectionMatrix*v;}`,
     fragmentShader:`uniform float t;varying vec3 vG;varying vec2 vC;varying vec3 vT;varying vec4 vE;
 void main(){float k=vG.x,a=0.,b=0.,q=t+vE.w*31.,co=.5;vec3 C=vT;
-if(k<.5){float x=vC.x,y=vG.z,f=1.-y;float r=.72+.28*sin(x*9.+q*1.1)*sin(y*7.-q*2.3+x*4.);a=(exp(-x*x*4.5)*.62*r+exp(-x*x*42.)*.55)*pow(f,1.25)*(1.-pow(abs(x),4.));b=exp(-x*x*42.)*f*.55;}
+if(k<.5){float x=vC.x,y=vG.z,f=max(0.,1.-y);float r=.72+.28*sin(x*9.+q*1.1)*sin(y*7.-q*2.3+x*4.);a=(exp(-x*x*4.5)*.62*r+exp(-x*x*42.)*.55)*pow(f,1.25)*(1.-pow(abs(x),4.));b=exp(-x*x*42.)*f*.55;}
 else if(k<1.5){float d=length(vC);a=pow(max(0.,1.-d),1.7)*.85;b=.12;}
 else if(k<2.5){float d=length(vC),g=atan(vC.y,vC.x);a=smoothstep(.10,.0,abs(d-.58))*.95*(vE.z>.6?.55+.45*smoothstep(-.2,.3,sin(g*6.)):1.)+pow(max(0.,1.-d),1.5)*.6;b=.15;co=.42;}
 else{float d=length(vC);a=(exp(-d*d*7.)+.4*max(0.,1.-d))*sin(vG.z*3.14);b=.65*exp(-d*d*9.);}

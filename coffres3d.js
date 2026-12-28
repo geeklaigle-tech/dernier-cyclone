@@ -46,7 +46,7 @@ void main(){vec3 N=normalize(vN),W=normalize(cameraPosition-vW),R=reflect(-W,N);
  e+=lobe(R,${dirs[0]},vec3(8.,6.3,4.4),.34,b)*(.35+.65*o)+lobe(R,${dirs[1]},vec3(1.35,3.1,4.4),.3,b)+lobe(R,${dirs[2]},vec3(3.5,2.,.9),.27,b)+lobe(R,${dirs[3]},vec3(2.2),.24,b)+lobe(R,${dirs[4]},vec3(.18,.52,.62),.5,b);
  e+=vec3(2.6,1.95,1.25)*o*min(.08/(a*a+.012),7.)*exp((dot(R,${dirs[5]})-1.)*.5/(a*a+.004));
  vec3 L=pP-vW;float d2=dot(L,L);L/=sqrt(d2);vec3 pt=pC*max(dot(N,L)+.15,0.)/(d2+.35);e+=pt*(.25+1.2*exp((dot(R,L)-1.)*2./(b+.12)));
- e*=.78;float F=pow(1.-max(dot(N,W),0.),5.);vec3 di=c*(mix(vec3(.05,.07,.08),vec3(.2,.27,.3),N.y*.5+.5)+vec3(1.25,1.05,.8)*max(nl,0.)*o+pt*.4);
+ e*=.78;float F=pow(max(0.,1.-max(dot(N,W),0.)),5.);vec3 di=c*(mix(vec3(.05,.07,.08),vec3(.2,.27,.3),N.y*.5+.5)+vec3(1.25,1.05,.8)*max(nl,0.)*o+pt*.4);
  gl_FragColor=vec4(mix(di+e*(.045+F*.4),c*e+(1.-c)*e*F*.5,me),1.);}`;
 function matieres(){const br=brosse(),m=(c,ru,k=[1,1],me=1)=>new T.ShaderMaterial({uniforms:{...U,c:{value:new T.Color(c)},ru:{value:ru},me:{value:me},kr:{value:new T.Vector2(...k)},br:{value:br}},vertexShader:VM,fragmentShader:FM});
   return{acier:m(0x86a5b0,.6),sombre:m(0x2c444e,.66),laiton:m(0xe89c30,.42),chrome:m(0xe4eef2,.26),rouge:m(0xe8371c,.3,[1,1],0),plaque:m(0x47717f,.72,[.22,.62]),creux:m(0x16262d,.9)}}

@@ -84,7 +84,7 @@ export function mer({hTex,HALF,STEP,GN,ff,R}){const AN=matchMedia('(pointer:coar
    float cr=clamp(vh*4.+.45+dot(s,sd.xz)*.8,0.,1.);c+=vec3(.05,.42,.38)*li*cr*(.12+.5*pow(max(dot(I,sd),0.),3.))*smoothstep(.6,3.,d);
    // Reflets : décor de l'image précédente, ciel ailleurs
    vec3 r=reflect(I,normalize(mix(N,vec3(0.,1.,0.),smoothstep(30.,300.,L)*.55)));r.y=abs(r.y)+.012;r=normalize(r);vec3 re=cielR(r);rY=.3;vec3 rs=reflect(I,normalize(vec3(N.x*.4,1.,N.z*.4)));rs.y=abs(rs.y)+.004;vec4 q=reflet(w,normalize(rs),.14+L*.004,0.);re=mix(re,q.rgb,q.a);
-   float F=.022+.978*pow(1.-nv,5.);F=min(F,.86);c=mix(c,re,F);
+   float F=.022+.978*pow(max(0.,1.-nv),5.);F=min(F,.86);c=mix(c,re,F);
    vec3 H=normalize(sd-I);float nh=max(dot(N,H),0.),ec=mix(520.,150.,smoothstep(20.,240.,L));float sp=pow(nh,ec)*(ec+8.)*.018;sp*=.45+1.1*smoothstep(.45,.62,texture2D(tR2,p*.9+T*.07).b);c+=sc*min(sp,14.)*mix(1.,.3,smoothstep(.6,1.05,n))*(1.-q.a);
    // Écume : dentelle au bord, lignes qui montent sur la plage, moutons au large
    float m1=texture2D(tN,p*.16+vec2(T*.012,-T*.009)+a*.05).b,m2=texture2D(tN,p*.43-vec2(T*.016,T*.01)+b*.06).b,nb=texture2D(tN,p*.021+T*.003).r,de=m1*.6+m2*.4;

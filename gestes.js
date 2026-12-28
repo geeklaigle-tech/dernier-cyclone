@@ -138,10 +138,10 @@ vec4 w=modelMatrix*vec4(q,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*vN);gl_Pos
     fragmentShader:`uniform float t,p,f,g,k;varying vec3 vP,vN,vW;varying vec2 vU;varying float vG;
 float hexa(vec2 q){q*=vec2(1.,1.1547);q.x+=.5*mod(floor(q.y),2.);vec2 c=abs(fract(q)-.5);return smoothstep(.36,.5,max(c.x,c.y));}
 void main(){float a=0.,co=.72;vec3 C;
-if(k>.5){float d=smoothstep(.66,.95,p),bas=1.05-d*2.15,front=exp(-pow((vP.y-bas)*7.,2.))*(1.-smoothstep(.93,1.,p)),vu=smoothstep(bas-.02,bas+.06,vP.y)*step(.66,p),fr=pow(1.-abs(dot(normalize(cameraPosition-vW),vN)),2.4);
+if(k>.5){float d=smoothstep(.66,.95,p),bas=1.05-d*2.15,front=exp(-(vP.y-bas)*(vP.y-bas)*49.)*(1.-smoothstep(.93,1.,p)),vu=smoothstep(bas-.02,bas+.06,vP.y)*step(.66,p),fr=pow(max(0.,1.-abs(dot(normalize(cameraPosition-vW),vN))),2.4);
 float h=hexa(vec2(atan(vP.x,vP.z)*3.2,vP.y*4.2)),on=.6+.4*sin(vP.y*7.-t*5.);a=vu*(fr*.85+h*(.1+.34*fr)*on+.035)+front*step(.66,p)*.9+g*vu*fr*.5;C=mix(vec3(.02,.30,1.),vec3(.45,.90,1.),clamp(fr*.45+front*.9+h*.25,0.,1.));}
-else{float av=smoothstep(.2,.85,p);if(vG>4.){float d=length(vU),r=fract(t*.9);a=(pow(max(0.,1.-d),1.6)*.5+exp(-pow((d-r)*11.,2.))*(1.-r)*.8)*av;C=vec3(.10,.95,.22);}
-else{float h=vU.x,s=1.-abs(vU.y*2.-1.);a=pow(s,1.3)*smoothstep(0.,.12,h)*(1.-smoothstep(av*1.05-.22,av*1.05+g*.2,h))*smoothstep(.02,.42,abs(dot(normalize(cameraPosition-vW),vN)))*(.65+.35*sin(h*26.-t*13.));C=mix(vec3(.03,.85,.16),vec3(.75,1.,.5),pow(s,5.)*.85);}a*=1.+g*.7;}
+else{float av=smoothstep(.2,.85,p);if(vG>4.){float d=length(vU),r=fract(t*.9);a=(pow(max(0.,1.-d),1.6)*.5+exp(-(d-r)*(d-r)*121.)*(1.-r)*.8)*av;C=vec3(.10,.95,.22);}
+else{float h=vU.x,s=max(0.,1.-abs(vU.y*2.-1.));a=pow(s,1.3)*smoothstep(0.,.12,h)*(1.-smoothstep(av*1.05-.22,av*1.05+g*.2,h))*smoothstep(.02,.42,abs(dot(normalize(cameraPosition-vW),vN)))*(.65+.35*sin(h*26.-t*13.));C=mix(vec3(.03,.85,.16),vec3(.75,1.,.5),pow(s,5.)*.85);}a*=1.+g*.7;}
 a*=f;if(a<.004)discard;gl_FragColor=vec4(C*1.15,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
