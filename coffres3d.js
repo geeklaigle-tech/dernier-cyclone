@@ -4,11 +4,11 @@
 import * as T from './three.module.min.js';
 const PI=Math.PI,TAN=Math.tan(15*PI/180),FOND=.72,TROU=.92,BORD=.394;// BORD : rayon de la porte, en part de la largeur de sa case
 const V=(x,y,z)=>new T.Vector3(x,y,z),lisse=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x)),part=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)));
-let ren,tel,sc,cam,cible,quad,psc,qsc,qcam,point,cle,mur,poussiere,rais,vapeur,mats,G,portes=[],plan='',t=0,flash=0,W=0,H=0;
+let ren,tel,sc,cam,cible,quad,psc,qsc,qcam,halo=0,cle,mur,poussiere,rais,vapeur,mats,G,portes=[],plan='',t=0,flash=0,W=0,H=0;
 
 // ---------- Formes ----------
 // Pièce tournée : profil [rayon, z] suivi du centre vers l'extérieur ; chaque arête est adoucie pour accrocher la lumière
-function tour(P,n=72,b=.012){const D=tel?2:3;if(tel&&n>8)n=Math.max(8,Math.round(n*(n>60?.7:.6)));const Q=[],N=P.length,dir=(a,c)=>{const x=c[0]-a[0],y=c[1]-a[1],l=Math.hypot(x,y)||1;return[x/l,y/l,l]};
+function tour(P,n=72,b=.012){const D=2;if(n>8)n=Math.max(8,Math.round(n*(tel?n>60?.7:.6:.8)));const Q=[],N=P.length,dir=(a,c)=>{const x=c[0]-a[0],y=c[1]-a[1],l=Math.hypot(x,y)||1;return[x/l,y/l,l]};
   for(let i=0;i<N;i++){const p=P[i],a=P[i-1],c=P[i+1];if(!a||!c){const d=a?dir(a,p):dir(p,c);Q.push([p[0],p[1],-d[1],d[0]]);continue}const u=dir(a,p),v=dir(p,c),r=Math.min(b,u[2]*.45,v[2]*.45);
     for(let k=0;k<=D;k++){const q=k/D,x0=p[0]-u[0]*r,y0=p[1]-u[1]*r,x1=p[0]+v[0]*r,y1=p[1]+v[1]*r,m=1-q;let nx=-u[1]*m-v[1]*q,ny=u[0]*m+v[0]*q;const l=Math.hypot(nx,ny)||1;Q.push([x0*m*m+2*p[0]*m*q+x1*q*q,y0*m*m+2*p[1]*m*q+y1*q*q,nx/l,ny/l])}}
   const pos=[],nor=[],uv=[],ix=[];let L=0;Q.forEach((q,i)=>{if(i)L+=Math.hypot(q[0]-Q[i-1][0],q[1]-Q[i-1][1]);for(let j=0;j<=n;j++){const a=j/n*2*PI,c=Math.cos(a),s=Math.sin(a);pos.push(q[0]*c,q[0]*s,q[1]);nor.push(q[2]*c,q[2]*s,q[3]);uv.push(j/n*2,L*1.7)}});
@@ -24,11 +24,27 @@ const rond=(n,f,d=0)=>[...Array(n)].map((_,i)=>f((i+d)/n*2*PI,i));
 function toile(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const x=new T.CanvasTexture(c);x.wrapS=x.wrapT=T.RepeatWrapping;x.anisotropy=4;return x}
 // Métal brossé : des rayures fines dans le sens du tournage
 const brosse=()=>{let s=7;const R=()=>(s=s*16807%2147483647)/2147483647;return toile(512,512,(x,w,h)=>{x.fillStyle='#999';x.fillRect(0,0,w,h);for(let i=0;i<5200;i++){const v=R()*255|0;x.fillStyle=`rgba(${v},${v},${v},${.03+R()*.09})`;const l=60+R()*420,a=R()*w,y=R()*h|0;x.fillRect(a,y,l,1);x.fillRect(a-w,y,l,1)}})};
-function decor(){const s=new T.Scene(),b=(c,k,w,h,...p)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:T.DoubleSide}));m.position.set(...p);m.lookAt(0,0,0);s.add(m)};
-  s.add(new T.Mesh(new T.SphereGeometry(20,24,12),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){gl_FragColor=vec4(mix(vec3(.02,.035,.045),vec3(.16,.25,.30),smoothstep(-.7,.9,p.y)),1.);}'})));
-  b(0xffe9c8,9,9,3,-3,9,6);b(0x9fe0ff,4.5,2.2,10,-12,1,5);b(0xffc98a,3.6,2,9,12,0,6);b(0xffffff,2.4,7,1.1,0,3.5,13);b(0x7fc8d8,.9,14,3,0,-10,6);return s}
-function matieres(){const br=brosse(),br2=br.clone();br2.repeat.set(.22,.62);br2.needsUpdate=true;const m=(c,o)=>new T.MeshStandardMaterial({color:c,metalness:1,roughness:.4,envMapIntensity:1,...o});
-  return{acier:m(0x9dbac4,{roughness:.62,roughnessMap:br}),sombre:m(0x3d5a66,{roughness:.72,roughnessMap:br}),laiton:m(0xf0b04a,{roughness:.46,roughnessMap:br}),chrome:m(0xe4eef2,{roughness:.16}),rouge:m(0xe8371c,{metalness:0,roughness:.24}),plaque:m(0x54808f,{roughness:.74,metalness:.85,roughnessMap:br2}),creux:m(0x16262d,{roughness:.8,metalness:.6})}}
+// Un métal de studio écrit pour cette salle : le décor reflété (un dégradé et cinq panneaux lumineux) est calculé par formule,
+// sans texture d'environnement, avec une ombre portée à quatre points. Bien plus léger que la matière standard, pour le même éclat
+const LIBRE=new T.DataTexture(new Uint8Array(16).fill(255),2,2);LIBRE.needsUpdate=true;
+const U={om:{value:LIBRE},omM:{value:new T.Matrix4()},pP:{value:new T.Vector3()},pC:{value:new T.Color(0)}};
+const dirs=[[-3,9,6],[-12,1,5],[12,0,6],[0,3.5,13],[0,-10,6],[-3.4,6.5,8]].map(d=>{const v=V(...d).normalize();return`vec3(${v.x.toFixed(4)},${v.y.toFixed(4)},${v.z.toFixed(4)})`});
+const VM='varying vec3 vN,vW;varying vec2 q;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*normal;q=uv;gl_Position=projectionMatrix*viewMatrix*w;}';
+const FM=`#include <packing>
+varying vec3 vN,vW;varying vec2 q;uniform vec3 c,pP,pC;uniform float ru,me;uniform vec2 kr;uniform sampler2D br,om;uniform mat4 omM;
+vec3 lobe(vec3 R,vec3 d,vec3 l,float w,float a){float s=w*w+a;return l*(w*w/s)*exp((dot(R,d)-1.)*1.6/s);}
+float ombre(vec3 w){vec4 s=omM*vec4(w,1.);if(s.x<=0.||s.x>=1.||s.y<=0.||s.y>=1.)return 1.;vec2 z=vec2(textureSize(om,0)),t=s.xy*z-.5,f=fract(t);ivec2 i=ivec2(floor(t));float d=s.z-.0009;
+ #define P(x,y) step(d,unpackRGBAToDepth(texelFetch(om,i+ivec2(x,y),0)))
+ return mix(mix(P(0,0),P(1,0),f.x),mix(P(0,1),P(1,1),f.x),f.y);}
+void main(){vec3 N=normalize(vN),W=normalize(cameraPosition-vW),R=reflect(-W,N);float r=clamp(ru*(.2+texture2D(br,q*kr).g*1.35),.08,1.),a=r*r,b=a*.62,nl=dot(N,${dirs[5]}),o=nl>0.?ombre(vW+N*.012):0.;
+ vec3 e=mix(vec3(.02,.035,.045),vec3(.17,.26,.31),smoothstep(-.7-a,.9+a,R.y));
+ e+=lobe(R,${dirs[0]},vec3(8.,6.3,4.4),.34,b)*(.35+.65*o)+lobe(R,${dirs[1]},vec3(1.35,3.1,4.4),.3,b)+lobe(R,${dirs[2]},vec3(3.5,2.,.9),.27,b)+lobe(R,${dirs[3]},vec3(2.2),.24,b)+lobe(R,${dirs[4]},vec3(.18,.52,.62),.5,b);
+ e+=vec3(2.6,1.95,1.25)*o*min(.08/(a*a+.012),7.)*exp((dot(R,${dirs[5]})-1.)*.5/(a*a+.004));
+ vec3 L=pP-vW;float d2=dot(L,L);L/=sqrt(d2);vec3 pt=pC*max(dot(N,L)+.15,0.)/(d2+.35);e+=pt*(.25+1.2*exp((dot(R,L)-1.)*2./(b+.12)));
+ e*=.78;float F=pow(1.-max(dot(N,W),0.),5.);vec3 di=c*(mix(vec3(.05,.07,.08),vec3(.2,.27,.3),N.y*.5+.5)+vec3(1.25,1.05,.8)*max(nl,0.)*o+pt*.4);
+ gl_FragColor=vec4(mix(di+e*(.045+F*.4),c*e+(1.-c)*e*F*.5,me),1.);}`;
+function matieres(){const br=brosse(),m=(c,ru,k=[1,1],me=1)=>new T.ShaderMaterial({uniforms:{...U,c:{value:new T.Color(c)},ru:{value:ru},me:{value:me},kr:{value:new T.Vector2(...k)},br:{value:br}},vertexShader:VM,fragmentShader:FM});
+  return{acier:m(0x86a5b0,.6),sombre:m(0x2c444e,.66),laiton:m(0xe89c30,.42),chrome:m(0xe4eef2,.26),rouge:m(0xe8371c,.3,[1,1],0),plaque:m(0x47717f,.72,[.22,.62]),creux:m(0x16262d,.9)}}
 
 // ---------- La porte ----------
 const VERROUS=[30,90,150,210,270,330].map(a=>a*PI/180),CH=-1.21,CZ=.3;
@@ -51,21 +67,21 @@ function geometries(){const f=(a,r,z,x=0)=>M(Math.cos(a)*r,Math.sin(a)*r,z,0,0,a
   g.disque=new T.CircleGeometry(TROU+.02,64);g.voyant=tour([[0,.03],[.02,.028],[.032,.012],[.034,0]],18,.006);g.anneau=new T.RingGeometry(1.25,1.95,72,1);return g}
 const COUL=[0xb9c8cf,0xffa565,0x6ff0dd,0xffcf5a].map(c=>new T.Color(c));
 // Du plus proche au plus lointain, pour ne pas calculer ce qui sera caché : volant, battant, bâti, puis le mur
-function porte(){const g=new T.Group(),b=new T.Group(),v=new T.Group(),m=(geo,mat,o=g)=>{const x=new T.Mesh(geo,mat);x.castShadow=x.receiveShadow=true;x.renderOrder=o==v?-3:o==g?-1:-2;o.add(x);return x};
-  m(G.bAcier,mats.acier);m(G.bLaiton,mats.laiton);m(G.bSombre,mats.sombre);m(G.bChrome,mats.chrome);
+function porte(){const g=new T.Group(),b=new T.Group(),v=new T.Group(),m=(geo,mat,o=g)=>{const x=new T.Mesh(geo,mat);x.castShadow=true;x.renderOrder=o==v?-3:o==g?-1:-2;o.add(x);return x};
+  m(G.bAcier,mats.acier);m(G.bLaiton,mats.laiton);m(G.bSombre,mats.sombre);m(G.bChrome,mats.chrome).castShadow=false;
   const co=m(G.couloir,new T.ShaderMaterial({uniforms:{c:{value:new T.Color()},k:{value:0}},vertexShader:'varying float z;varying vec2 q;void main(){z=position.z;q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float z;varying vec2 q;uniform vec3 c;uniform float k;void main(){float f=smoothstep(-.31,-.72,z),l=smoothstep(.05,.0,abs(z+.52));gl_FragColor=vec4(vec3(.012,.02,.025)+c*k*(.06+f*.3+l*.9),1.);}'}));co.castShadow=false;
   const di=new T.Mesh(G.disque,new T.ShaderMaterial({transparent:true,uniforms:{i:{value:null},o:{value:0}},vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     // L'image est déjà développée : on inverse la courbe de film appliquée à la fin
     fragmentShader:'varying vec2 q;uniform sampler2D i;uniform float o;void main(){vec3 y=pow(texture2D(i,q).rgb,vec3(2.2))*.985;y*=mix(.5,1.,smoothstep(.5,.4,length(q-.5)));vec3 a=2.51-2.43*y,b=.03-.59*y;gl_FragColor=vec4((-b+sqrt(b*b+.56*a*y))/(2.*a),o);}'}));di.position.z=-.42;di.visible=false;g.add(di);
-  b.position.set(CH,0,CZ);const c=new T.Group();c.position.set(-CH,0,-CZ);b.add(c);g.add(b);m(G.pAcier,mats.acier,c);m(G.pSombre,mats.sombre,c);m(G.pLaiton,mats.laiton,c);m(G.pChrome,mats.chrome,c);
+  b.position.set(CH,0,CZ);const c=new T.Group();c.position.set(-CH,0,-CZ);b.add(c);g.add(b);m(G.pAcier,mats.acier,c);m(G.pSombre,mats.sombre,c);m(G.pLaiton,mats.laiton,c);m(G.pChrome,mats.chrome,c).castShadow=false;
   const ve=VERROUS.map(a=>{const x=m(G.verrou,mats.chrome,c);x.position.z=.15;x.rotation.z=a;return x});c.add(v);m(G.vLaiton,mats.laiton,v);m(G.vRouge,mats.rouge,v);
-  const vo=[-1,0,1].map(i=>{const x=m(G.voyant,new T.MeshStandardMaterial({color:0x200804,roughness:.3,emissive:0xff2a10,emissiveIntensity:1}),c),a=PI/2+i*.3;x.position.set(Math.cos(a)*.42,Math.sin(a)*.42,.04);x.castShadow=false;return x.material});
+  const vo=[-1,0,1].map(i=>{const x=m(G.voyant,new T.MeshBasicMaterial({color:0xff2a10}),c),a=PI/2+i*.3;x.position.set(Math.cos(a)*.42,Math.sin(a)*.42,.04);x.castShadow=false;return x.material});
   // Ombre de contact du bâti sur le mur
   const om=new T.Mesh(G.anneau,new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p;void main(){float r=length(p-vec2(.03,-.07));gl_FragColor=vec4(0.,.01,.015,.72*pow(smoothstep(1.72,1.22,r),1.6));}'}));om.position.z=.012;om.material.polygonOffset=true;om.material.polygonOffsetFactor=om.material.polygonOffsetUnits=-2;g.add(om);
   sc.add(g);return{g,b,v,ve,vo,di,co,om,ang:0,dev:0,tr:0,surv:0,vise:0,r:0,img:null}}
 // Pose d'une porte. ang : ouverture en radians, dev : verrous retirés 0-1, tr : tours de volant
 function poser(p){p.b.rotation.y=-p.ang;p.v.rotation.z=-(p.tr*2*PI+p.surv*.3);p.ve.forEach((x,i)=>{const r=.86-.2*p.dev,a=VERROUS[i];x.position.x=Math.cos(a)*r;x.position.y=Math.sin(a)*r});
-  p.vo.forEach((m,i)=>{const on=p.dev>=1||p.tr>(i+1)*.42;m.emissive.set(on?0x37ff7a:0xff2a10);m.emissiveIntensity=on?2.6:1.5+p.surv*1.5});const u=p.co.material.uniforms;u.c.value.copy(COUL[p.r]);u.k.value=Math.min(1,p.ang*3);p.co.visible=p.ang>.001;p.di.visible=!!p.img&&p.ang>.001&&p.di.material.uniforms.o.value>.002;p.di.renderOrder=2}
+  p.vo.forEach((m,i)=>{const on=p.dev>=1||p.tr>(i+1)*.42;m.color.set(on?0x37ff7a:0xff2a10).multiplyScalar(on?2.2:1.3+p.surv*1.5)});const u=p.co.material.uniforms;u.c.value.copy(COUL[p.r]);u.k.value=Math.min(1,p.ang*3);p.co.visible=p.ang>.001;p.di.visible=!!p.img&&p.ang>.001&&p.di.material.uniforms.o.value>.002;p.di.renderOrder=2}
 
 // ---------- Le mur ----------
 function murer(L,u){if(mur){sc.remove(mur);mur.traverse(o=>o.geometry?.dispose())}mur=new T.Group();const lx=W*u/2+4,ly=H*u/2+1.5,xs=L.map(p=>p.x),dx=L.length>1?Math.abs(L[1].x-L[0].x):3.4,y0=L[0]?.y??0,plaques=[],rivets=[],riv=tour([[0,.028],[.03,.022],[.045,0]],12,0),tubes=[];
@@ -76,8 +92,8 @@ function murer(L,u){if(mur){sc.remove(mur);mur.traverse(o=>o.geometry?.dispose()
   const col=xs.length?xs:[0],lw=dx-.34;col.forEach(x=>rang(x,lw,!!xs.length));const g0=Math.min(...col)-dx/2,d0=Math.max(...col)+dx/2;for(let x=g0,k=0;x>-lx&&k<8;x-=1.9,k++)rang(x-1.12,1.86);for(let x=d0,k=0;x<lx&&k<8;x+=1.9,k++)rang(x+1.12,1.86);
   // Entre les plaques, un montant de laiton
   for(const x of [g0,...col.map(x=>x+dx/2)])tubes.push([tige(.075,ly*2+1,24),M(x,0,.0,PI/2)],...[-1,1].flatMap(s=>[-.02,.02].map(()=>[tour([[.075,.06],[.11,.05],[.12,.03],[.12,-.03],[.11,-.05],[.075,-.06]],28,.008),M(x,cy+s*1.32,0,PI/2)])));
-  const m=(L,mat,o)=>{if(!L.length)return;const x=new T.Mesh(souder(L),mat);x.castShadow=!!o;x.renderOrder=1;x.receiveShadow=true;mur.add(x)};m(plaques,mats.plaque);m(rivets,mats.acier);m(tubes,mats.laiton,1);
-  const f=new T.Mesh(new T.PlaneGeometry(lx*3,ly*3),mats.creux);f.position.z=-.075;f.receiveShadow=true;f.renderOrder=2;if(!xs.length)mur.add(f);else{const s=new T.Shape();s.moveTo(-lx*1.5,-ly*1.5);s.lineTo(lx*1.5,-ly*1.5);s.lineTo(lx*1.5,ly*1.5);s.lineTo(-lx*1.5,ly*1.5);xs.forEach(x=>{const c=new T.Path();c.absarc(x,y0,1.2,0,2*PI,true);s.holes.push(c)});f.geometry=new T.ShapeGeometry(s,32);mur.add(f)}
+  const m=(L,mat,o)=>{if(!L.length)return;const x=new T.Mesh(souder(L),mat);x.castShadow=!!o;x.renderOrder=1;mur.add(x)};m(plaques,mats.plaque);m(rivets,mats.acier);m(tubes,mats.laiton,1);
+  const f=new T.Mesh(new T.PlaneGeometry(lx*3,ly*3),mats.creux);f.position.z=-.075;f.renderOrder=2;if(!xs.length)mur.add(f);else{const s=new T.Shape();s.moveTo(-lx*1.5,-ly*1.5);s.lineTo(lx*1.5,-ly*1.5);s.lineTo(lx*1.5,ly*1.5);s.lineTo(-lx*1.5,ly*1.5);xs.forEach(x=>{const c=new T.Path();c.absarc(x,y0,1.2,0,2*PI,true);s.holes.push(c)});f.geometry=new T.ShapeGeometry(s,32);mur.add(f)}
   sc.add(mur)}
 
 // ---------- Effets : poussière, rayons, vapeur ----------
@@ -92,12 +108,13 @@ function effets(){const n=tel?70:130,a=new Float32Array(n*3),e=new Float32Array(
 
 // ---------- Mise en place ----------
 export function init(r,tactile){ren=r;tel=tactile}
-function batir(){if(sc)return;psc=new T.Scene();sc=new T.Scene();cam=new T.PerspectiveCamera(30,1,.2,50);const pm=new T.PMREMGenerator(ren),cb=ren.getRenderTarget();sc.environment=pm.fromScene(decor(),.02).texture;pm.dispose();ren.setRenderTarget(cb);mats=matieres();G=geometries();
-  cle=new T.DirectionalLight(0xffe3bd,2.6);cle.castShadow=true;cle.shadow.mapSize.setScalar(tel?768:1536);cle.shadow.bias=-.0006;cle.shadow.normalBias=.012;cle.shadow.radius=3;cle.shadow.autoUpdate=false;sc.add(cle,cle.target);point=new T.PointLight(0xffffff,0,7,1.6);sc.add(point);effets();
+function batir(){if(sc)return;psc=new T.Scene();sc=new T.Scene();cam=new T.PerspectiveCamera(30,1,.2,50);mats=matieres();G=geometries();
+  cle=new T.DirectionalLight(0xffe3bd,2.6);cle.castShadow=true;cle.shadow.mapSize.setScalar(tel?768:1280);cle.shadow.autoUpdate=false;sc.add(cle,cle.target);U.omM.value=cle.shadow.matrix;effets();
   quad=new T.Mesh(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3)),new T.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{i:{value:null},v:{value:1}},vertexShader:'varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader:'varying vec2 q;uniform sampler2D i;uniform float v;void main(){vec4 c=texture2D(i,q);vec3 x=max(c.rgb,0.);float r=length((q-.5)*vec2(1.15,1.));x*=mix(1.,1.-.62*smoothstep(.28,.82,r),v*c.a);x*=mix(1.,1.-.4*smoothstep(.72,1.,q.y),v*c.a);x=clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);x=pow(x,vec3(1./2.2));x+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;gl_FragColor=vec4(x,c.a);}'}));quad.frustumCulled=false;qsc=new T.Scene();qsc.add(quad);qcam=new T.Camera()}
 // Construit la salle un peu d'avance, pendant qu'on regarde un autre rayon : l'arrivée sur l'onglet ne coûte plus rien
 let prete=false;
+export const calme=()=>calmes;
 export function preparer(){if(prete)return;prete=true;setTimeout(()=>{batir();while(portes.length<3)portes.push(porte());const c=ren.getRenderTarget(),s=ren.shadowMap.type;viser();ren.shadowMap.type=T.PCFShadowMap;ren.setRenderTarget(cible);ren.compileAsync(sc,cam).catch(()=>{});ren.setRenderTarget(c);ren.shadowMap.type=s},350)}
 // Aligne les portes sur leurs cases à l'écran. L : [{x,y,s}] en pixels, E : [{ouvert,r,img}]
 export function placer(L,E){prete=true;batir();W=innerWidth;H=innerHeight;const s=L[0]?.s||Math.min(W*.24,H*.5),u=1/(s*BORD),P=L.map(c=>({x:(c.x-W/2)*u,y:-(c.y-H/2)*u})),k=[W,H,...L.flatMap(c=>[c.x,c.y,c.s])].map(v=>Math.round(v)).join();
@@ -122,22 +139,22 @@ export function trou(n){const p=portes[n].g.position,a=V(p.x,p.y,-.4).project(ca
 export const DUREE=3.05;
 export function ouvrir(n,s){const p=portes[n],w=part(s,.5,1.72);p.libre=true;p.surv=0;p.tr=1.5*(w<.5?4*w*w*w:1-Math.pow(-2*w+2,3)/2);p.dev=lisse(part(s,1.38,1.7));const o=part(s,1.82,3.05);p.ang=GRAND*(o<.35?o*o*2.1:1-Math.pow(1-o,2.6)*(1-.35*.35*2.1)/Math.pow(.65,2.6));p.di.material.uniforms.o.value=0;
   lueur(n,p.ang/GRAND);flash=part(s,1.82,2.02)*Math.pow(1-part(s,2.02,2.75),2);vapeur.material.uniforms.q.value=part(s,1.7,2.7);vapeur.visible=s>1.7&&s<2.7;vapeur.position.copy(p.g.position)}
-export function lueur(n,k){const p=portes[n];point.position.copy(p.g.position);point.position.z=-.15;point.color.copy(COUL[p.r]);point.intensity=k*4.5;rais.position.set(p.g.position.x,p.g.position.y,.02);rais.material.uniforms.c.value.copy(COUL[p.r]);rais.material.uniforms.k.value=k;rais.visible=k>.001}
+export function lueur(n,k){const p=portes[n];halo=k;U.pP.value.copy(p.g.position).setZ(-.15);U.pC.value.copy(COUL[p.r]).multiplyScalar(k*1.6);rais.position.set(p.g.position.x,p.g.position.y,.02);rais.material.uniforms.c.value.copy(COUL[p.r]);rais.material.uniforms.k.value=k;rais.visible=k>.001}
 // Une porte ouverte se range de sa grande ouverture à celle de la salle ; l'image fixe remplace peu à peu l'aperçu vivant
 export function ranger(n,q,o){const p=portes[n];p.libre=true;p.dev=1;p.tr=1.5;p.ang=GRAND+(large(p)-GRAND)*q;p.di.material.uniforms.o.value=o}
-export function relacher(){for(const p of portes)p.libre=false;if(!sc)return;flash=0;point.intensity=0;rais.visible=vapeur.visible=false}
+export function relacher(){for(const p of portes)p.libre=false;if(!sc)return;flash=halo=0;U.pC.value.set(0);rais.visible=vapeur.visible=false}
 export const survol=(n,v)=>{const p=portes[n];if(p)p.vise=v};
 // ---------- Dessin ----------
 // Le mur n'est redessiné que si quelque chose a bougé ; sinon on repose l'image gardée, et seule la poussière flotte par-dessus.
 // Porte ouverte et caméra posée : les rayons tournent si lentement qu'une image sur quatre suffit
 let bouge='',avant='',passe=0,ombre=0,fin=1,hier=0,lent=0,vues=0,sale=true,calmes=0;const PV=new T.Matrix4();
-function viser(){W=innerWidth;H=innerHeight;const pr=Math.min(ren.getPixelRatio(),Math.sqrt((tel?.8e6:2.1e6)/(W*H)))*(calmes>9&&!rais.visible?1:fin),w=Math.round(W*pr),h=Math.round(H*pr);if(cible&&cible.width==w&&cible.height==h)return;cible?.dispose();cible=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples:4});sale=true}
+function viser(){W=innerWidth;H=innerHeight;const pr=Math.min(ren.getPixelRatio(),Math.sqrt((tel?.8e6:1.7e6)/(W*H)))*(calmes>9&&!rais.visible?1:fin),w=Math.round(W*pr),h=Math.round(H*pr);if(cible&&cible.width==w&&cible.height==h)return;cible?.dispose();cible=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples:4});sale=true}
 // Appareil à la peine pendant un mouvement : on allège l'image du mur par petits crans. Une fois la caméra posée, l'image nette revient
 function mesurer(){const n=performance.now(),d=n-hier;hier=n;if(d>200)return;lent+=d;if(++vues<14)return;if(lent/vues>23&&fin>.6)fin=Math.max(.6,fin*.84);lent=vues=0}
 export function dessiner(dt,sur){t+=dt;viser();const h=cible.height;for(const p of portes)if(p.g.visible){const v=p.libre?0:p.vise;p.surv+=(v-p.surv)*Math.min(1,dt*9);if(Math.abs(v-p.surv)<.004)p.surv=v}
-  const b=plan+portes.map(p=>p.g.visible?[p.ang.toFixed(3),p.dev.toFixed(2),p.tr.toFixed(3),p.surv.toFixed(2)]:0).join(),e=b+PV.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).elements.map(v=>v.toFixed(4)).join()+portes.map(p=>p.g.visible&&p.img?p.no+'/'+p.di.material.uniforms.o.value.toFixed(3):'').join()+[flash,point.intensity,vapeur.visible&&vapeur.material.uniforms.q.value].map(v=>(+v).toFixed(3)).join(),neuf=e!=avant;calmes=neuf?0:calmes+1;
+  const b=plan+portes.map(p=>p.g.visible?[p.ang.toFixed(3),p.dev.toFixed(2),p.tr.toFixed(3),p.surv.toFixed(2)]:0).join(),e=b+PV.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).elements.map(v=>v.toFixed(4)).join()+portes.map(p=>p.g.visible&&p.img?p.no+'/'+p.di.material.uniforms.o.value.toFixed(3):'').join()+[flash,halo,vapeur.visible&&vapeur.material.uniforms.q.value].map(v=>(+v).toFixed(3)).join(),neuf=e!=avant;calmes=neuf?0:calmes+1;
   const c0=ren.getClearColor(new T.Color()),a0=ren.getClearAlpha(),ac=ren.autoClear;
   if(neuf||sale||rais.visible&&++passe%4==0){if(neuf)mesurer();avant=e;sale=false;portes.forEach(p=>p.g.visible&&poser(p));if(b!=bouge&&(++ombre%2||!portes.some(p=>p.libre))){bouge=b;cle.shadow.needsUpdate=true}rais.material.uniforms.t.value=t;vapeur.material.uniforms.h.value=h/(2*TAN);rais.material.uniforms.f.value=flash;if(flash>0)rais.visible=true;
-    const sm=ren.shadowMap,se=sm.enabled,sn=sm.autoUpdate,st=sm.type;sm.enabled=sm.autoUpdate=true;sm.type=T.PCFShadowMap;ren.setClearColor(0,0);ren.autoClear=true;ren.setRenderTarget(cible);ren.render(sc,cam);ren.setRenderTarget(null);ren.setClearColor(c0,a0);sm.enabled=se;sm.autoUpdate=sn;sm.type=st}
+    const sm=ren.shadowMap,se=sm.enabled,sn=sm.autoUpdate,st=sm.type;sm.enabled=sm.autoUpdate=true;sm.type=T.PCFShadowMap;ren.setClearColor(0,0);ren.autoClear=true;ren.setRenderTarget(cible);ren.render(sc,cam);const om=cle.shadow.map?.texture;if(om&&U.om.value!=om){U.om.value=om;sale=true}ren.setRenderTarget(null);ren.setClearColor(c0,a0);sm.enabled=se;sm.autoUpdate=sn;sm.type=st}
   ren.setViewport(0,0,W,H);ren.autoClear=!sur;quad.material.uniforms.i.value=cible.texture;ren.render(qsc,qcam);ren.autoClear=false;poussiere.material.uniforms.t.value=t;poussiere.material.uniforms.h.value=ren.domElement.height/(2*TAN);ren.render(psc,cam);ren.autoClear=ac}
 export function liberer(){cible?.dispose();cible=null}
