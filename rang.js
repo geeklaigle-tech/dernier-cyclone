@@ -32,10 +32,10 @@ export function embleme(i,g){const [a,b]=MET[i==DER?4:i>>1],r=(n,f)=>[...Array(n
 const el=(n,c,x)=>{const e=document.createElement(n);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 export const nomRang=r=>RANGS[r.i].n+(r.i==DER?'':' '+['I','II','III'][r.g]);
 const cellule=(tag,c,img,t,s,f)=>{const e=el(tag,c),d=el('div');if(typeof img=='string')e.innerHTML=`<i class="im">${img}</i>`;else{const i=el('i','im');if(img)i.append(img);e.append(i)}d.append(el('strong','',t),el('span','',s));if(f!=null){const b=el('u'),q=el('b');q.style.width=f*100+'%';b.append(q);d.append(b)}e.append(d);return e};
-const image=(o,k,i)=>{const c=el('canvas');c.width=c.height=112;o.vignette(k,i,c);return c};
+const image=(o,k,i)=>{const c=el('canvas');c.width=c.height=160;o.vignette(k,i,c);return c};
 // À droite du rang : la récompense qui attend au Comptoir, sinon celle de la prochaine couleur
 function aGagner(PF,o){const n=dus(PF)[0]?.slice(1),p=LOTS.find(([r])=>r>(PF.rgm|0)/3);if(!n&&!p)return null;const [k,i]=n||p.slice(1),b=el('button','lot'+(n?' neuf':'')),d=el('i','im');d.append(image(o,k,i));b.append(d);b.insertAdjacentHTML('beforeend',n?'<em>À prendre</em>':`<svg class="ic"><use href="#i-cadenas"/></svg>`);b.title=n?o.nom(k,i)+', à récupérer au Comptoir':`${o.nom(k,i)}, au rang ${RANGS[p[0]].n}`;b.setAttribute('aria-label',b.title);b.onclick=()=>o.voir(k,i);return b}
-const portrait=(o,l)=>{const c=el('canvas');c.width=c.height=112;o.portrait(l,c);return c};
+const portrait=(o,l)=>{const c=el('canvas');c.width=c.height=160;o.portrait(l,c);return c};
 export function carte(PF,o){const r=rang(PF.rg|0),v=PF.rv,c=cellule('div','rg',embleme(r.i,r.g),nomRang(r),r.i==DER?`${PF.rg} points`:`${r.reste} point${r.reste>1?'s':''} avant ${r.g<2?RANGS[r.i].n+' '+['II','III'][r.g]:RANGS[r.i+1].n}`,r.f),q=aGagner(PF,o),im=c.querySelector('.im'),b=el('button','im voirR');b.innerHTML=im.innerHTML+'<svg class="ic"><use href="#i-chevron"/></svg>';b.title='Voir tous les rangs';b.setAttribute('aria-label',nomRang(r)+', voir tous les rangs');b.setAttribute('aria-haspopup','dialog');b.onclick=o.rangs;im.replaceWith(b);c.lastElementChild.onclick=o.rangs;if(q)c.append(q);return[c,v?cellule('div','rv',portrait(o,v.l),v.n,`Votre rival, prime de ${prime(v)} perles`):cellule('div','rv vide','<svg class="ic"><use href="#i-casque"/></svg>','Pas encore de rival','Il viendra après une partie')]}
 // Tableau des rangs : une colonne par rang, les galons empilés du plus haut au plus bas, la récompense au pied
 const ROM=['I','II','III'];
