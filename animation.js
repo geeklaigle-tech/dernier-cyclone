@@ -97,7 +97,8 @@ export function play(E,a,dt,x){const t=x.t,ph=a.ph??=R()*9,sy=S(a.yaw),cy=C(a.ya
     // la crosse tourne autour des épaules quand on vise haut ou bas
     const cp=C(pt),spt=S(pt),dz=p0[2]+k*.1*big,g=[p0[0]-.03*q+S(s)*.018*m,p0[1]-spt*dz*1.0-.17*q-ab(S(s))*.02*m-.12*eq-.1*ba*(1-q)*(1-mu),dz*cp+.03*q];const RO=[pt-.5*q-T_.b*ba*(1-q)*(1-mu)+1.05*mu,py+.22*ba*(1-q)*(1-mu),.12*q+k*.05*(a.kS||1)];
     P.twist=add(P.twist,-(.5-.2*ad)*(1-q*.6));P.lean=add(P.lean,-pitch*.22-k*.07*big);H[1]+=(.5-.2*ad)*(1-q*.6);H[0]+=pitch*.12;H[2]-=.1*ad;let L={to:T_.L,gun:1,pole:T_.c};
-    if(a.rl>0&&x.rl){const p=1-a.rl/x.rl,e=Math.min(ez(p*7),ez((1-p)*7)),hit=Math.exp(-Math.pow((p-.6)*22,2)),rk=Math.exp(-Math.pow((p-.82)*16,2));RO[0]+=.42*e-.22*hit;RO[1]+=.35*e;RO[2]+=.6*e-.25*rk;g[1]-=.05*e-.05*hit;const A=T_.L,Bq=[-.2,-.52,.18],D=[-.0,-.24,-.12],F=[.05,.06,.02+.16*rk],mix=(u,v,k)=>u.map((c,i)=>lerp(c,v[i],k));let T0=p<.32?mix(A,Bq,ez(p/.3)):p<.6?mix(Bq,D,ez((p-.34)/.24)):p<.72?D:p<.9?mix(D,F,ez((p-.7)/.08)):mix(F,A,ez((p-.9)/.1));L={to:T0,gun:1};H[0]-=.3*e;H[1]-=.15*e;a.magV=p>.2&&p<.62}else a.magV=false;
+    // Rechargement : chaque arme a son geste (gestes.js), donné dans le repère de l'arme
+    const ge=a.rl>0&&x.rl&&!x.seat&&E.GES?E.GES.geste(a,w.id,cl(1-a.rl/x.rl,0,1),t):null;if(ge){const e=ge.e,q=ge.r,m=ge.g;RO[0]=RO[0]*(1-.75*e)+q[0];RO[1]=RO[1]*(1-.6*e)+q[1]+ge.o[4]*e;RO[2]=RO[2]*(1-.5*e)+q[2];g[0]+=m[0]+ge.o[0]*e;g[1]+=m[1]+ge.o[1]*e;g[2]+=m[2]+ge.o[2]*e;P.twist-=ge.t+ge.o[3]*e;H[1]+=ge.t*.55+ge.o[3]*.5*e;H[0]-=.26*e;H[2]-=.08*e;L={to:E.GES.main(ge,g,RO,T_.L,P.twist,yb),gun:1,pole:[-1,-.7,.1]}}
     P.gun={p:g,r:RO};P.R={to:T_.R,gun:1,pole:[1,-.75,.35]};if(!x.seat&&!thr&&!(a.bT>0)&&!(a.iT>0))P.L=x.seat?P.L:L;if(go&&v>.3)P.R.pole=[1,-.6-.2*S(s),.4]}
   if(w&&!x.drop&&!x.seat&&!a.crab&&(a.rouT>0||a.salto>0)){P.gun={e:[.2,-.22,-.26],r:[.15,-.05,0],m:.56};P.R={to:[0,-.05,.04],gun:1,pole:[1,-.6,.6]}}
   // Outil tenu à deux mains, main gauche en bas du manche, main droite au-dessus. Tout est donné dans le repère du buste (p main droite, d sens du manche, f côté qui frappe, s glissement, g écart des mains) : l'outil suit le buste et reste devant lui
@@ -114,7 +115,7 @@ export function play(E,a,dt,x){const t=x.t,ph=a.ph??=R()*9,sy=S(a.yaw),cy=C(a.ya
     P.L=[lerp(.3,2.7,up)*(1-dn)+dn*lerp(1.9,.4,ez((p-.5)*2)),.3+.25*up*(1-dn),0,lerp(.4,1.7,up)*(1-dn)+.15];P.twist+=(.55*up-1.0*dn)*bk;P.lean+=(-.18*up+.42*dn)*bk}
   if(a.bT>0&&free){const k=S(cl(a.bT/.3,0,1)*PI);key+='B';fade=.05;P.L=[1.45*k+.2,.12,0,.9-.75*k];P.lean+=.14*k;P.twist-=.25*k}
   if(a.iT>0&&free&&go){const k=S(cl(a.iT/.5,0,1)*PI);key+='I';P.L=[1.1*k+.1,.15,0,.55];P.lean+=.55*k;P.hip=undefined;P.r=[.75*k,.08,-1.0*k];P.l=[.35*k,.08,-.9*k];H[0]-=.25*k}
-  if(a.use>0){const n=a.useK=='heal'?2.5:2,p=1-a.use/n,u=ez(p*5)*(1-ez((p-.86)*8)),gl=S(t*13)*.07*u;key='boire';P.R=[1.25*u+gl,.1-.5*u,0,.35+1.4*u];P.L=[-.1,.2+.5*u,0,.35+1.1*u];P.gun=null;P.twist*=.2;P.lean=(P.lean||0)*.3-.22*u;H[0]=.42*u+gl;H[1]=0}
+  if(a.use>0&&E.GES){key='boire'+a.useK;fade=.14;E.GES.soigne(a,P,H,cl(1-a.use/(a.useK=='heal'?2.5:2),0,1),t)}
   if(a.flT>0){const k=a.flT/.24,d=a.hitA??0;P.lean=add(P.lean,-C(d)*.34*k);P.tilt=add(P.tilt,S(d)*.3*k);H[0]+=C(d)*.3*k;H[2]+=S(a.flT*50)*.08}
   H[0]=cl(H[0]+hx,-.8,.95);H[2]=cl(H[2]+hz*.5,-.5,.5);H[1]=cl(H[1],-1.2,1.2);
   // Écrasement et étirement
