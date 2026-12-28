@@ -18,7 +18,7 @@ export function init(E){const {ren,cam,look,G,isT}=E,KEY={heal:'soin',shield:'bo
   const Q={},NOM={heal:'Soin',shield:'Bouclier',urchin:'Oursin',geyser:'Geyser'};for(const k in NOM){const b=el('button','obj'),q=Q[k]={b,i:img(),n:el('b'),k:el('i')};b.tabIndex=-1;b.setAttribute('aria-label',NOM[k]);b.append(q.i,q.n,q.k);b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();E.act(k)};$('heals').append(b)}
   const chip=k=>{const s=el('span','mat'),q={s,i:img(),n:el('b')};s.append(q.i,q.n);$('mats').append(s);return q},mw=chip(),ms=chip(),bt=el('em');$('mats').append(bt);let sk=null;if(!isT){const s=el('span','mat sacb');sk=el('kbd');s.innerHTML='<svg class="ic" aria-hidden="true"><use href="#i-sac"/></svg>';s.prepend(sk);$('mats').prepend(s)}
   const [bS,bH]=['.sh','.hp'].map((s,i)=>{const b=document.querySelector('#life '+s);b.prepend(pic(i?'hp':'sh'));return{b,f:b.querySelector('b'),n:b.querySelector('span')}});
-  const bE=document.querySelector('#life .en');bE.prepend(pic('en'));const fE=bE.querySelector('b');
+  const bE=document.querySelector('#life .endu');bE.prepend(pic('en'));const fE=bE.querySelector('b');
   for(const [i,k] of [['timer','tm'],['count','vv'],['elims','el']]){const p=$(i);p.append(pic(k),el('span'))}
   const txt=(i,t)=>set($(i).lastChild,t);
   // ---------- Boussole ----------

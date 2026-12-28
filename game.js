@@ -490,7 +490,7 @@ function rivalBat(b){const n=RG.prime(b.riv);G.rvOk=true;earn(n);xp(150);say(`Ri
 function think(b){const p=b.pos;b.tgt=null;let bd=62;for(const a of G.all){if(a===b||!a.alive||a.eq===b.eq||treve(a,b)||a.ko||a.mode=='whale'||b.veh?.k=='gyro')continue;const d=a.pos.distanceTo(p),hot=b.foe===a&&G.t-b.foeT<5;if(d>(hot?a.bot?45:110:a.bot?20+Math.max(0,G.t-90)*.12:62)||d*(hot?.4:1)>bd)continue;const e=eye(b),v=eye(a).sub(e),l=v.length();v.divideScalar(l);if(!hot&&l>14&&v.dot(fwd(b.yaw,0))<.2)continue;const h=ray(e,v,l-.5,b,true);if(!h.k){b.tgt=a;bd=d*(hot?.4:1)}}
   if(b.tgt!==b.old){b.react=[.9,.55,.3][G.diff]*rr(.7,1.4);b.old=b.tgt}
   const n=S.ph<PH.length?S.n:S,far=hyp(p.x-n.x,p.z-n.z)>Math.max(n.r-3,1);b.urgent=far&&(S.shr||S.t<22+hyp(p.x-n.x,p.z-n.z)/8)||hyp(p.x-S.x,p.z-S.z)>S.r;
-  if(b.urgent){if(!b.zg||hyp(b.zg.x-n.x,b.zg.z-n.z)>n.r){const a=R()*6.283,q=R()*n.r*.7;b.zg=V(n.x+Math.cos(a)*q,0,n.z+Math.sin(a)*q)}b.goal=b.zg}
+  if(b.urgent){if(!b.zg||hyp(b.zg.x-n.x,b.zg.z-n.z)>n.r||hyp(b.zg.x-p.x,b.zg.z-p.z)<2)for(let i=0;i<4;i++){const a=R()*6.283,q=R()*n.r*.7;b.zg=V(n.x+Math.cos(a)*q,0,n.z+Math.sin(a)*q);if(H(b.zg.x,b.zg.z)>.5)break}b.goal=b.zg}
   else if(b.boss){if(!b.goal||hyp(b.goal.x-p.x,b.goal.z-p.z)<2||b.goalT<G.t){b.goalT=G.t+9;b.goal=V(b.home.x+rr(-9,5),0,b.home.z+rr(-6,6))}}
   else if(b.riv&&traque(b)){b.goal=G.me.pos.clone();b.goalT=G.t+2}
   else if(!b.goal||hyp(b.goal.x-p.x,b.goal.z-p.z)<2||b.goalT<G.t){b.goalT=G.t+22;let c=null;if(!b.gun||R()<.5){let m=70;for(const q of chests)if(!q.mun&&!q.open&&!q.fall&&q.y<H(q.x,q.z)+1.2){const d=q.pos.distanceTo(p);if(d<m&&hyp(q.pos.x-n.x,q.pos.z-n.z)<n.r+20){m=d;c=q}}}if(c)b.goal=c.pos.clone();else{const a=R()*6.283,q=Math.sqrt(R())*Math.min(n.r,110)*.9;b.goal=V(n.x+Math.cos(a)*q,0,n.z+Math.sin(a)*q);if(H(b.goal.x,b.goal.z)<.5)b.goal=null}}
@@ -519,7 +519,7 @@ function bot(b,dt){if(b.mode=='whale'){const c=G.taille>1&&G.all.find(a=>a.eq===
   if(b.veh)return CAR.bot(b,dt);
   if(b.side>0){b.side-=dt;const a=b.sideD;[wx,wz]=[wx*.25-wz*a,wz*.25+wx*a]}
   const ox=p.x,oz=p.z;move(b,wx,wz,b.use>0?3:sp,jump||(b.block&&R()<.05),dt);if(!b.alive)return;
-  if((wx||wz)&&hyp(p.x-ox,p.z-oz)<sp*dt*.35){b.stuck=(b.stuck||0)+dt;if(b.stuck>.35){b.stuck=0;b.nS=(b.nS||0)+1;b.side=.8;b.sideD=pick([-1,1]);if(b.nS>2&&b.block?.type){hitPiece(b.block,60);b.swing=.4}if(b.nS>5){b.goal=null;b.nS=0}}}else b.nS=Math.max(0,(b.nS||0)-dt*.5)}
+  if((wx||wz)&&hyp(p.x-ox,p.z-oz)<sp*dt*.35){b.stuck=(b.stuck||0)+dt;if(b.stuck>.35){b.stuck=0;b.nS=(b.nS||0)+1;b.side=.7+b.nS*.2;b.sideD=pick([-1,1]);if(b.nS>2&&b.block?.type){hitPiece(b.block,60);b.swing=.4}if(b.nS>5){b.goal=b.zg=null;b.nS=0}}}else b.nS=Math.max(0,(b.nS||0)-dt*.5)}
 
 // Placement visé selon l'orientation de l'acteur
 function spot(a,type){const f=fwd(a.yaw,0),d=Math.abs(f.x)>Math.abs(f.z)?(f.x>0?3:1):(f.z>0?2:0),q=DIR[d],y=a.pos.y,cx=Math.floor(a.pos.x/4),cz=Math.floor(a.pos.z/4),up=a.pitch>.45?1:0;let L=Math.floor((y+.65)/3)+up;const on=a.ref.p;
