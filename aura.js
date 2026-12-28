@@ -45,13 +45,13 @@ vec3 xE=vec3(0.);\n`;
 // Avant l'éclairage : change la matière elle-même
 export const AVANT=`int xi=int(vX.x*255.+.5);float xN=floor(vX.w*3.+.5),xk=xi>0&&xi<${N}?fK[xi]:-1.;xE=vec3(0.);
 if(xk>.5&&xi>0){vec3 a=fA[xi],b=fB[xi];float m=vX.y,tt=vX.z>.5?0.:1.,F3=xN>2.5?1.:.6;vec3 P=vL;if(vX.z>.2&&vX.z<.3)m=mix(.05,1.,1.-smoothstep(-.15,.08,P.y));
- if(xk<1.5){ // or liquide : gagne le tissu depuis les extrémités, bord net et brillant
-  float n=f3(P*vec3(9.,6.,9.)-vec3(0.,uH*.22,0.)),e=m*1.15*F3-n*.9-.02,g=smoothstep(0.,.035,e)*tt,l=f3(P*14.+vec3(uH*.35,-uH*.5,0.)+n*2.);
+ if(xk<1.5){ // or liquide : gagne le tissu depuis les extrémités, bord fondu, sans liseré
+  float n=f3(P*vec3(9.,6.,9.)-vec3(0.,uH*.22,0.)),e=m*1.15*F3-n*.9-.02,g=smoothstep(-.02,.13,e)*tt,l=f3(P*14.+vec3(uH*.35,-uH*.5,0.)+n*2.);
   vec3 or=mix(vec3(.62,.27,.03),vec3(1.,.72,.22),l);diffuseColor.rgb=mix(diffuseColor.rgb,or,g);metalnessFactor=mix(metalnessFactor,1.,g);roughnessFactor=mix(roughnessFactor,.16+.16*l,g);
-  xE+=a*g*pow(l,3.)*.9+mix(a,b,.6)*smoothstep(.05,0.,abs(e))*step(.02,m)*tt*1.5;}
+  xE+=a*g*(pow(l,3.)*.9+.1*smoothstep(.3,.0,e));}
  else if(xk<2.5){ // spectre : les bords se défont en filaments
   float n=f3(P*vec3(8.,4.5,8.)+vec3(0.,-uH*.45,uH*.1)),e=m*(xN>2.5?1.22+.6*step(.9,m):.8)-n;if(xN>2.5&&tt>.5&&e>.36)discard;
-  float g=smoothstep(-.35,.3,e)*tt;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(xN>2.5?vec3(.25):vec3(.05,.17,.13))+a*.12,g);xE+=a*g*g*(xN>2.5?.6:.3)+b*(xN>2.5?1.:.35)*smoothstep(xN>2.5?.24:.0,xN>2.5?.36:.3,e)*tt*F3*1.3;}
+  float g=smoothstep(-.35,.3,e)*tt;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(xN>2.5?vec3(.25):vec3(.05,.17,.13))+a*.12,g);xE+=a*g*g*(xN>2.5?.6:.3)+mix(a,b,xN>2.5?.25:1.)*(xN>2.5?.5:.35)*smoothstep(xN>2.5?.1:.0,xN>2.5?.36:.3,e)*tt*F3*1.3;}
  else if(xk<3.5){ // nacre : couleurs d'interférence selon l'angle
   vec3 v=normalize(vViewPosition);float c=saturate(dot(normalize(vNormal),v)),n=f3(P*vec3(5.,4.,5.)+vec3(0.,uH*.1,0.)),ph=c*1.35+n*1.1+uH*.05;vec3 ir=.5+.5*cos(6.2832*(ph+vec3(0.,.33,.67)));ir=mix(vec3(dot(ir,vec3(.33))),ir,.5)*.55+mix(a,b,smoothstep(.3,.7,n))*.5;
   float g=(.16+.84*smoothstep(.1,.75,m))*tt*F3;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.5+ir*.42,g*.85);roughnessFactor=mix(roughnessFactor,.18,g*.85);xE+=ir*g*(.03+.4*pow(1.-c,2.5));}
@@ -62,7 +62,7 @@ if(xk>.5&&xi>0){vec3 a=fA[xi],b=fB[xi];float m=vX.y,tt=vX.z>.5?0.:1.,F3=xN>2.5?1
 }\n`;
 // Après l'éclairage : contour et reflet qui passe
 export const APRES=`if(xi>0&&xN>.5){vec3 a=fA[xi],b=fB[xi];outgoingLight+=xE;float up=.5+.5*nW.y;outgoingLight+=a*pow(f1,3.2)*(.35+.65*up)*(xN<1.5?.16:xN<2.5?.38:.6);
- float s=fract(uH*(xN<1.5?.16:.22)-vL.y*.42-vL.x*.16),ba=pow(max(0.,1.-abs(s-.5)*(xN<1.5?16.:11.)),3.);outgoingLight+=mix(b,vec3(1.),.3)*ba*(.05+.5*f1+.35*me)*(xk>3.5?0.:xN<1.5?.5:.75);}\n`;
+ float s=fract(uH*(xN<1.5?.16:.22)-vL.y*.42-vL.x*.16),ba=pow(max(0.,1.-abs(s-.5)*(xN<1.5?16.:11.)),3.);outgoingLight+=mix(a,b,.45)*ba*(.03+.4*f1+.3*me)*(xk>3.5?0.:xN<1.5?.5:.6);}\n`;
 
 // ---------- Particules, voiles, rubans, sol ----------
 const BR='float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}float fb(vec2 p){return n2(p)*.5+n2(p*2.03+5.1)*.27+n2(p*4.1+9.7)*.15+n2(p*8.3)*.08;}';
@@ -74,12 +74,12 @@ const matP=()=>new T.ShaderMaterial({...melange,uniforms:{t:HEURE},
 mat3 ro(vec3 a){vec3 s=sin(a),c=cos(a);return mat3(c.y*c.z,c.y*s.z,-s.y,s.x*s.y*c.z-c.x*s.z,s.x*s.y*s.z+c.x*c.z,s.x*c.y,c.x*s.y*c.z+s.x*s.z,c.x*s.y*s.z-s.x*c.z,c.x*c.y);}
 void main(){u=position.xy;k=iK;c=iC;vi=iV.w;li=1.;vec4 v;float g=iK.x;
  if(g>3.5){vec3 a=vec3(iK.y*6.3+t*(.8+iK.y),iK.y*17.+t*(1.3-iK.y*.6),iK.y*31.+t*.5);mat3 m=ro(a);vec3 q=vec3(position.x*(g>4.5&&g<5.5?.36:g>5.5?.9:.75),position.y,.22*position.x*position.x-.24*position.y*position.y+.08);vec3 n=normalize(m*normalize(vec3(-.6*position.x,.7*position.y,1.)));vec4 w=modelMatrix*vec4(iP.xyz+m*q*iP.w,1.);wy=w.y;v=viewMatrix*w;li=.42+.75*abs(dot(n,normalize(vec3(-.4,.8,-.35))));u=position.xy;vi=iV.w;}
- else{vec4 w=modelMatrix*vec4(iP.xyz,1.);v=viewMatrix*w;vec2 o=position.xy*iP.w;if(g<.5){vec3 q=(viewMatrix*vec4(iV.xyz,0.)).xyz;float s=length(q.xy);vec2 d=s>.02?q.xy/s:vec2(0.,1.);float L=iP.w*2.4*(1.+min(s*s*.55,2.6));o=vec2(d.y,-d.x)*position.x*iP.w*2.4+d*position.y*L;}
+ else{vec4 w=modelMatrix*vec4(iP.xyz,1.);v=viewMatrix*w;vec2 o=position.xy*iP.w;if(g<.5){vec3 q=(viewMatrix*vec4(iV.xyz,0.)).xyz;float s=length(q.xy);vec2 d=s>.02?q.xy/s:vec2(0.,1.);float L=iP.w*2.4*(1.+min(s*s*.3,.8));o=vec2(d.y,-d.x)*position.x*iP.w*2.4+d*position.y*L;}
   else if(g<1.5){}else if(g<2.5){float a=iK.z;o=mat2(cos(a),sin(a),-sin(a),cos(a))*o;}else o*=vec2(.62,1.25);v.xy+=o;wy=w.y+(g<2.5?o.y:o.y);}
  c.a*=smoothstep(.45,1.2,-v.z);gl_Position=projectionMatrix*v;}`,
  fragmentShader:`uniform float t;varying vec2 u;varying vec4 k,c;varying float vi,wy,li;${BR}
 void main(){float A=0.,ad=0.,g=k.x,r=length(u);vec3 K=c.rgb;
- if(g<.5){float q=u.x*u.x,y=u.y*u.y,co=exp(-q*34.-y*15.)*smoothstep(1.,.5,abs(u.y)),ha=exp(-(q+y)*5.)*smoothstep(1.,.5,r);A=co*.95+ha*.2;K=mix(K*1.1,mix(K,vec3(1.),.25)*1.6,co*co);ad=.4;}
+ if(g<.5){float q=u.x*u.x,y=u.y*u.y,co=exp(-q*34.-y*15.)*smoothstep(1.,.5,abs(u.y)),ha=exp(-(q+y)*5.)*smoothstep(1.,.5,r);A=co*.95+ha*.2;K*=1.1+.35*co*co;ad=.4;}
  else if(g<1.5){if(r>1.)discard;float z=sqrt(1.-r*r),n=fb(u*1.4+k.y*20.+t*.25);vec3 ir=.5+.5*cos(6.2832*(z*1.1+n*.9+vec3(0.,.33,.67)));float f=pow(1.-z,2.2),s=exp(-pow(length((u-vec2(-.38,.44))*vec2(1.,1.5)),2.)*42.)+.4*exp(-pow(length(u-vec2(.42,-.48)),2.)*60.);K=mix(ir,K,.35)*(.55+f)+s*1.6;A=clamp(f*.8+.05+s,0.,1.)*smoothstep(1.,.96,r);ad=.72;}
  else if(g<2.5){vec2 q=u*1.25+k.y*31.;float w=fb(q+vec2(t*.13,-t*.1)),n=fb(q*1.3+w*1.5),d=smoothstep(1.,.15,r)*(.45+n)-.28-vi*.42;d=smoothstep(0.,.55,d);float l=fb((q+vec2(-.12,.18))*1.3+w*1.5)-n;K*=clamp(.75-l*3.4,.25,1.7);A=d;ad=max(0.,k.x-2.1);}
  else if(g<3.5){float y=u.y*.5+.5,w=(fb(vec2(u.x*1.3+k.y*9.,y*1.7-t*1.5+k.y*5.))-.5);float x=u.x+w*1.5*y*1.2,b=(1.-y)*smoothstep(0.,.22,y)*1.55,d=1.-abs(x)/max(b*.62,.02);d-=vi*.7;float o=smoothstep(0.,.35,d),h=smoothstep(.35,.95,d+.25*(1.-y));K=mix(K*K*1.2,mix(K,vec3(1.),.5)*1.35,h*h);A=o*(.22+.55*h);ad=.9;}
@@ -101,14 +101,16 @@ void main(){float r=length(u),A=0.,ad=.85;if(r>1.)discard;vec3 K=c1;float f=pow(
 // Voile : nappe de lumière qui monte autour du corps, effacée de face
 const voile=()=>new T.ShaderMaterial({...melange,uniforms:{t:{value:0},a:{value:1},ph:{value:0},c1:{value:col(0)},c2:{value:col(0)}},vertexShader:'uniform float t;varying vec2 u;varying float f;void main(){u=uv;vec3 p=position;float w=sin(uv.x*18.85+t*1.7+uv.y*4.)*.03+sin(uv.x*31.4-t*1.1)*.02;p.xz*=1.+w*uv.y*2.;vec3 n=normalize(normalMatrix*normalize(vec3(p.x,0.,p.z)));vec4 v=modelViewMatrix*vec4(p,1.);f=abs(dot(n,normalize(-v.xyz)));gl_Position=projectionMatrix*v;}',
  fragmentShader:`uniform float t,a,ph;uniform vec3 c1,c2;varying vec2 u;varying float f;${BR}
-void main(){float x=u.x*8.+ph,y=u.y;vec2 p=vec2(x,y*2.1-t*.55);p.x+=(fb(p*.9)-.5)*2.2;float wr=smoothstep(0.,.08,u.x)*smoothstep(1.,.92,u.x),n=fb(vec2(p.x*1.5,p.y)),l=pow(1.-abs(n-.5)*2.,5.);float d=smoothstep(.42+y*.32,.95,n+.16)*.5+l*.5*(1.-y);
- float A=d*wr*pow(1.-y,1.25)*smoothstep(0.,.07,y)*smoothstep(.05,.55,f)*a,ad=.45;gl_FragColor=vec4(mix(c1,c2,clamp(l*.8-y*.4,0.,1.))*(1.+l*.6),1.);${FIN}}`});
-// Ruban de soie lumineuse : faisceau de filaments
+void main(){float x=u.x*8.+ph,y=u.y;vec2 p=vec2(x,y*2.1-t*.55);p.x+=(fb(p*.9)-.5)*2.2;float wr=smoothstep(0.,.08,u.x)*smoothstep(1.,.92,u.x),n=fb(vec2(p.x*1.5,p.y)),l=pow(1.-abs(n-.5)*2.,2.);float d=smoothstep(.36+y*.32,1.,n+.16)*.6+l*.22*(1.-y);
+ float A=d*wr*pow(1.-y,1.25)*smoothstep(0.,.07,y)*smoothstep(.05,.55,f)*a,ad=.45;gl_FragColor=vec4(mix(c1,c2,clamp(l*.4-y*.3,0.,1.))*(1.+l*.2),1.);${FIN}}`});
+// Ruban de soie lumineuse : une étoffe douce, sans filaments, qui s'efface là où elle se présente par la tranche
 const ruban=()=>new T.ShaderMaterial({...melange,uniforms:{t:{value:0},a:{value:1},ph:{value:0},R:{value:.6},ev:{value:0},w:{value:.06},v:{value:2},l:{value:2.4},h:{value:new T.Vector2(0,1.7)},c1:{value:col(0)},c2:{value:col(0)}},
- vertexShader:'uniform float t,ph,R,ev,w,v,l;uniform vec2 h;varying vec2 q;void main(){float k=position.x,sd=position.y,a=t*v+ph-k*l*sign(v),b=.5+.5*sin(t*.55+ph*1.7-k*1.6),y=mix(h.x,h.y,b)+.05*sin(t*1.9+k*7.+ph),r=R*(1.+ev*(y-.8))*(1.+.1*sin(t*1.3+ph+k*5.));float tw=sin(k*5.-t*1.2+ph);vec3 p=vec3(cos(a)*(r+sd*w*.55*tw),y+sd*w*(.55+.45*cos(k*4.+t)),sin(a)*(r+sd*w*.55*tw));q=vec2(k,sd);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
- fragmentShader:`uniform float a,t,ph;uniform vec3 c1,c2;varying vec2 q;${BR}
-void main(){float k=q.x,L=0.;for(int i=0;i<6;i++){float j=float(i),o=(j-2.5)*.3+(.32*sin(k*(5.+j*1.3)+j*2.1+t*(.8+j*.13)+ph));float w=mix(26.,70.,fract(j*.37));L+=exp(-pow(q.y-o,2.)*w)*(.45+.55*fb(vec2(k*7.-t*1.3+j*3.,j)));}
- float e=smoothstep(1.,.7,abs(q.y)),fo=smoothstep(0.,.1,k)*pow(1.-k,1.3),A=clamp(L*.5+.07*(1.-q.y*q.y),0.,1.)*e*fo*a,ad=.35;gl_FragColor=vec4(mix(c1,c2,clamp(L*L*.07*(1.-k*.8),0.,1.))*(1.1+L*.3),1.);${FIN}}`});
+ vertexShader:`uniform float t,ph,R,ev,w,v,l;uniform vec2 h;varying vec2 q;varying float fa;
+vec3 pos(float k,float sd){float a=t*v+ph-k*l*sign(v),b=.5+.5*sin(t*.55+ph*1.7-k*1.6),y=mix(h.x,h.y,b)+.05*sin(t*1.9+k*7.+ph),r=R*(1.+ev*(y-.8))*(1.+.1*sin(t*1.3+ph+k*5.)),tw=sin(k*5.-t*1.2+ph),e=r+sd*w*.55*tw;return vec3(cos(a)*e,y+sd*w*(.55+.45*cos(k*4.+t)),sin(a)*e);}
+void main(){float k=position.x,sd=position.y;vec4 m=modelViewMatrix*vec4(pos(k,sd),1.);vec3 N=normalMatrix*cross(pos(k+.01,sd)-pos(k-.01,sd),pos(k,sd+.1)-pos(k,sd-.1));fa=dot(normalize(N),normalize(m.xyz));q=vec2(k,sd);gl_Position=projectionMatrix*m;}`,
+ fragmentShader:`uniform float a,t,ph;uniform vec3 c1,c2;varying vec2 q;varying float fa;${BR}
+void main(){float k=q.x,o=.3*sin(k*5.+t*.8+ph),L=exp(-pow(q.y-o,2.)*3.2)*(.55+.45*fb(vec2(k*4.-t*.9+ph,q.y*.9+t*.2)));
+ float e=smoothstep(1.,.25,abs(q.y)),fo=smoothstep(0.,.1,k)*pow(1.-k,1.3),A=clamp(L*.62,0.,1.)*e*fo*smoothstep(.04,.5,abs(fa))*a,ad=.5;gl_FragColor=vec4(mix(c1,c2,.3*L*(1.-k*.8))*1.15,1.);${FIN}}`});
 // Foudre : ligne brisée entre deux points, cœur blanc et halo
 const foudre=()=>new T.ShaderMaterial({...melange,uniforms:{A0:{value:V()},B0:{value:V()},s:{value:0},a:{value:0},c1:{value:col(0)}},vertexShader:`uniform vec3 A0,B0;uniform float s;varying vec2 q;${BR}
 vec3 pt(float k){vec3 p=mix(A0,B0,k),d=B0-A0;float L=length(d),e=sin(k*3.1416);vec3 u=normalize(cross(d,vec3(.3,1.,.2))),w=normalize(cross(d,u));float x=(n2(vec2(k*5.,s))-.5)*.42+(n2(vec2(k*13.,s+3.))-.5)*.17+(n2(vec2(k*29.,s+7.))-.5)*.06,y=(n2(vec2(k*5.,s+11.))-.5)*.42+(n2(vec2(k*13.,s+13.))-.5)*.17+(n2(vec2(k*29.,s+17.))-.5)*.06;return p+(u*x+w*(y+.22*e))*L*e;}

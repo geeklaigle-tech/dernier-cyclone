@@ -1,5 +1,5 @@
 // Lueur des coffres : la lumière filtre entre les valves tant que le bénitier est fermé, puis s'échappe et s'éteint à l'ouverture.
-// Un seul maillage instancié pour tous les coffres proches : deux nappes de rayons collées à la fente, une flaque au sol, un halo derrière la coquille et des poussières qui montent.
+// Un seul maillage instancié pour tous les coffres proches : deux nappes de lumière douce collées à la fente (ni rayons, ni trait blanc ; elles s'effacent là où elles se présentent par la tranche), une flaque au sol, un halo derrière la coquille et des poussières qui montent.
 import * as T from './three.module.min.js';
 let m,geo,inf,U,N=0,temps=0;
 // Bord de la coquille vu de dessus, dans le repère du coffre (mêmes courbes que modeles/objets.py) : u de -1 à 1, charnière en +z
@@ -16,18 +16,19 @@ export function init(scene,clock,touch,max=24){N=max;const P=[],D=[],K=[],I=[],p
   inf=new T.InstancedBufferAttribute(new Float32Array(N*4),4);inf.setUsage(T.DynamicDrawUsage);const et=new T.InstancedBufferAttribute(new Float32Array(N*3),3);et.setUsage(T.DynamicDrawUsage);geo.setAttribute('lieu',inf);geo.setAttribute('etat',et);geo.et=et;geo.instanceCount=0;U={t:clock};
   m=new T.Mesh(geo,new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:T.DoubleSide,premultipliedAlpha:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
     // lieu : position et angle du coffre ; etat : force, ouverture (0 fermé, 1 éteint), phase
-    vertexShader:`attribute vec2 dec;attribute vec3 gen;attribute vec4 lieu;attribute vec3 etat;uniform float t;varying vec3 vG;varying vec2 vC;varying vec3 vE;
+    vertexShader:`attribute vec2 dec;attribute vec3 gen;attribute vec4 lieu;attribute vec3 etat;uniform float t;varying vec3 vG;varying vec2 vC;varying vec3 vE;varying float vF;
 void main(){vec3 p=position;float o=etat.y;vG=gen;vC=dec;vE=etat;
 if(gen.x<1.5)p+=normalize(vec3(p.x,.35,p.z))*o*gen.z*.7;
 else if(gen.x>3.5){float l=fract(t*.21+gen.y+etat.z);vG.z=l;p.y+=l*.95+o*.4;p.xz*=1.+l*.22;p.x+=sin(t*1.3+gen.y*40.)*.07*l;p.z+=cos(t*1.1+gen.y*31.)*.07*l;}
-float c=cos(lieu.w),s=sin(lieu.w);p.xz=vec2(c*p.x+s*p.z,c*p.z-s*p.x);
+float c=cos(lieu.w),s=sin(lieu.w);vF=1.;if(gen.x<1.5){vec2 e=normalize(p.xz-vec2(0.,.1))*mix(.16,.92,gen.x);vec3 N=normalize(vec3(c*e.x+s*e.y,-mix(.95,.42,gen.x),c*e.y-s*e.x));vec3 P=vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x)+lieu.xyz;vF=dot(N,normalize(cameraPosition-P));}
+p.xz=vec2(c*p.x+s*p.z,c*p.z-s*p.x);
 vec4 v=viewMatrix*vec4(p+lieu.xyz,1.);if(gen.x>2.5)v.xy+=dec*(1.+o*.5);gl_Position=projectionMatrix*v;}`,
-    fragmentShader:`uniform float t;varying vec3 vG;varying vec2 vC;varying vec3 vE;
-void main(){float k=vG.x,v=vG.z,u=vG.y,a=0.,q=t+vE.z*37.;vec3 F=vec3(.04,.70,1.),J=vec3(.92,1.,.90),C;
+    fragmentShader:`uniform float t;varying vec3 vG;varying vec2 vC;varying vec3 vE;varying float vF;
+void main(){float k=vG.x,v=vG.z,u=vG.y,a=0.,q=t+vE.z*37.;vec3 F=vec3(.04,.70,1.),J=vec3(.30,.90,1.),C;
 float pouls=.86+.14*sin(q*1.7);
-if(k<1.5){float r=sin(u*19.+q*.55)*sin(u*31.-q*.38)+.55*sin(u*57.+q*.9);r=smoothstep(-.7,1.35,r);float f=1.-v;a=(pow(f,1.7)*(.26+.74*r)+pow(f,9.)*.8)*(1.-pow(abs(u),7.))*(k<.5?.85:.62);C=mix(F,J,pow(f,6.));}
+if(k<1.5){float r=.8+.2*sin(u*4.+q*.5)*sin(u*2.6-q*.35),f=1.-v;a=(pow(f,2.)*.5*r+pow(f,5.)*.22)*smoothstep(1.,.55,abs(u))*(k<.5?.9*smoothstep(.04,.5,abs(vF)):.75*smoothstep(.0,.55,abs(vF)));C=mix(F,J,f*f);}
 else if(k<2.5){float f=1.-v;a=f*f*f*.55;C=F;}
-else if(k<3.5){float d=length(vC)/1.7;a=pow(max(0.,1.-d),2.)*.62;C=mix(F,J,.12);}
+else if(k<3.5){float d=length(vC)/1.7;a=pow(max(0.,1.-d),2.)*.66*smoothstep(-.6,.15,vC.y);C=mix(F,J,.12);}
 else{float d=length(vC)/.034;a=(exp(-d*d*6.)+.35*max(0.,1.-d))*sin(v*3.14)*.95;C=mix(F,vec3(1.,.93,.62),step(.5,fract(u*7.)));}
 a*=pouls*vE.x*(1.-vE.y)*(1.+vE.y*1.5);if(a<.004)discard;
 gl_FragColor=vec4(C*1.5,1.);
