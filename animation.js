@@ -91,6 +91,9 @@ export function play(E,a,dt,x){const t=x.t,ph=a.ph??=R()*9,sy=S(a.yaw),cy=C(a.ya
     else if(a.glT>0){const k=Math.min(1,a.glT/.2);key='glisse';fade=.12;P.hip=.43;P.y=0;P.lean=-.62*k;P.r=[1.42,.1,-.12,.1];P.l=[1.35,.2,-2.15,.5];P.yaw=a.dir*-1+.0;P.twist=.1;P.R=[-.55,.55,0,.35];P.L=[-.75,.7,0,.3];P.tilt=0;H[0]=.45*k;H[1]=0}
     else if(a.dip>.05)fade=.09}
   // ---- haut du corps
+  // Roulade ou salto interrompu (saut, chute, eau, monture) : le tour se termine vite au lieu de rester en suspens
+  if(a.rouT>0&&a.rouT===a.rouV){a.rouT=Math.max(0,a.rouT-dt/.3);P.flip=a.rouT?-ez(1-a.rouT)*6.2832:0}a.rouV=a.rouT;
+  if(a.salto>0&&a.salto===a.salV){a.salto=a.rouT>0?0:Math.max(0,a.salto-dt/.3);if(!(a.rouT>0))P.flip=a.salto?-ez(1-a.salto)*6.2832:0}a.salV=a.salto;
   const free=!x.drop&&!(a.rouT>0)&&!(a.salto>0),thr=a.swing>0;
   if(w&&free){key+='A';const id=go?1-cl(v/5,0,1):.4,s=a.walk+.4,m=go?cl(v/6,0,1):0,q=a.spr=lerp(a.spr||0,go&&v>7.3&&!a.ads&&a.cd<=0&&a.rl<=0&&a.kick<.05?w.id=='bomb'?.15:1:0,ex(9,dt)),ad=a.adz=lerp(a.adz||0,a.ads||x.fire?1:0,ex(12,dt)),k=a.kick,eq=ez(a.eqT/.3),br=S(t*1.7+ph),seat=x.seat||a.crab,big=w.id=='shotgun'||w.id=='bomb'||w.id=='harpoon'?1.6:1;
     a.calme=ad>.1||k>.05||a.cd>0?0:Math.min(9,(a.calme||0)+dt);const ba=a.baisse=lerp(a.baisse||0,(a.calme>2.2&&a.rl<=0&&!x.seat?1:0),ex(5,dt)),mu=a.murA=lerp(a.murA||0,x.mur?1:0,ex(12,dt)),T_=PRISE[w.id]||PRISE.x,yb=x.seat?P.hip-HIP:o_hip(a)-HIP,p0=[T_.p[0]-.05*ad,T_.p[1]+yb+.05*ad,T_.p[2]+.1*mu],pt=pitch*(1-q)+k*.17*big+a.gRo+br*.012*id-eq*1.3+S(s*2)*.018*m,py=q*.95+S(s)*.035*m+hz*.25;
