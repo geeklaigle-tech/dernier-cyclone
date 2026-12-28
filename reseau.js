@@ -3,7 +3,7 @@
 const $=i=>document.getElementById(i),el=(n,c,x)=>{const e=document.createElement(n);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',CODE=/^[A-HJ-NP-Z2-9]{6}$/,tirage=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>ALPH[b&31]).join('');
 export const propre=(s,n=14)=>String(s??'').replace(/[\p{C}<>]/gu,'').trim().slice(0,n);
-const joli=c=>c.slice(0,3)+'-'+c.slice(3),VER=2,int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b?v:a;
+const joli=c=>c.slice(0,3)+'-'+c.slice(3),VER=3,int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b?v:a;
 export const MAXG=4;
 export function init(E){let room=null,etat='attente',salle=null,salleN='',joint=false,g=null,gt=0,inv={},exc=[],m=null,vuM=null,sansChef=0,dit='',sig='',moiP=null;
   const A={code:'',nom:'',amis:[],non:[]},vuI={},cache=new WeakMap();
