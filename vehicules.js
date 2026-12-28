@@ -57,7 +57,7 @@ export function init(E){
     v.yaw-=v.steer*(S.turn+(S.fast-S.turn)*Math.sqrt(q))*(a===G.me?E.dir():1)*(slide?1.4:1)*(gyro?air?1:.5:cl(vf/4.5,-1,1))*(car&&air?.35:1)*dt;if(car&&!air)vf-=9*Math.sin(v.pit)*dt;fx=-Math.sin(v.yaw);fz=-Math.cos(v.yaw);
     v.vx=fx*vf-fz*vs;v.vz=fz*vf+fx*vs;const ox=p.x,oy=p.y,oz=p.z;p.x+=v.vx*dt;p.z+=v.vz*dt;if(Math.abs(p.x)>238){p.x=cl(p.x,-238,238);v.vx*=-.2}if(Math.abs(p.z)>238){p.z=cl(p.z,-238,238);v.vz*=-.2}
     if(boat&&H(p.x,p.z)>.45&&H(p.x,p.z)>H(ox,oz)){p.x=ox;p.z=oz;crash(v,hyp(v.vx,v.vz));slow(v,-.2)}
-    const s0=hyp(v.vx,v.vz);
+    const s0=hyp(v.vx,v.vz),D={x:ox,y:oy,z:oz};if(!boat){const B=E.basse(p,D,S.h+.4);if(B){p.x+=B[0]*B[2];p.z+=B[1]*B[2];bump(v,B[0],B[1])}}
     // Décor et constructions : on casse si l'on va vite, on rebondit sinon
     if(s0>.05||!v.onG)for(let ci=-1;ci<2&&!v.dead;ci++)for(let cj=-1;cj<2&&!v.dead;cj++){const key=ck(p.x+ci*4,p.z+cj*4),W=cellP.get(key),O=propAt.get(key),s=hyp(v.vx,v.vz);
       if(W)for(const w of [...W]){if(w.type!='wall'||p.y+.7>w.y+3||p.y+S.h<w.y)continue;const hx=w.d?.12:2,hz=w.d?2:.12,qx=cl(p.x,w.x-hx,w.x+hx),qz=cl(p.z,w.z-hz,w.z+hz),dx=p.x-qx,dz=p.z-qz,d=hyp(dx,dz);if(d>=S.r)continue;
@@ -69,8 +69,8 @@ export function init(E){
     // Hauteur
     if(boat){const y=Math.max(H(p.x,p.z)+.12,-.1+Math.sin(G.t*1.7+p.x*.2+p.z*.15)*.07);if(a&&i.up&&v.onG&&v.st>.3&&!dry){v.vy=7.5;v.st-=.25;v.onG=false;sound('splash',v)}v.vy-=20*dt;p.y+=v.vy*dt;if(p.y<=y||v.onG&&v.vy<=0){if(!v.onG){v.sv-=3;sound('splash',v);E.burst(V(p.x,.2,p.z),0xdff6f4,14)}p.y=v.onG?p.y+(y-p.y)*(1-ex(12)):y;p.y=Math.max(p.y,H(p.x,p.z)+.05);v.vy=0;v.onG=true}}
     else{const up=gyro&&on&&i.up;if(gyro){const w=up?p.y>58?0:7.5:!on?-5.5:i.down?-6.5:v.airT<.1||p.y-Math.max(H(p.x,p.z),0)<1.3&&hyp(v.vx,v.vz)<4?-2:0;v.vy+=(w-v.vy)*(1-ex(2.6));if(up&&v.onG)v.onG=false}else v.vy-=22*dt;p.y+=v.vy*dt;
-      if(v.vy>0){const c=cellP.get(ck(p.x,p.z));if(c)for(const f of c)if(f.type=='floor'&&oy+S.h+.4<=f.y&&p.y+S.h+.4>f.y){p.y=f.y-S.h-.4;v.vy=0}}
-      const g=Math.max(E.ground(p.x,p.z,oy),gyro?-.15:-1.15);if(p.y<=g||!gyro&&v.onG&&v.vy<=0&&p.y-g<.4){if(!v.onG){if(v.vy<-13)crash(v,-v.vy);if(v.airT>.3){v.sv+=v.vy*.35;sound('land',v);E.burst(V(p.x,g+.1,p.z),0xd9c08a,8)}}v.vy=car&&!wet?cl((g-oy)/dt,0,9):0;p.y=g;v.onG=true}else if(!(up&&v.onG))v.onG=false}
+      if(v.vy>0){const c=cellP.get(ck(p.x,p.z));if(c)for(const f of c)if(f.type=='floor'&&oy+S.h+.4<=f.y&&p.y+S.h+.4>f.y){p.y=f.y-S.h-.4;v.vy=0}const m=E.plafond(p,D,S.h+.4);if(p.y>m){p.y=Math.max(m,oy);v.vy=0}}
+      const g=Math.max(E.ground(p.x,p.z,oy,null,D),gyro?-.15:-1.15);if(p.y<=g||!gyro&&v.onG&&v.vy<=0&&p.y-g<.4){if(!v.onG){if(v.vy<-13)crash(v,-v.vy);if(v.airT>.3){v.sv+=v.vy*.35;sound('land',v);E.burst(V(p.x,g+.1,p.z),0xd9c08a,8)}}v.vy=car&&!wet?cl((g-oy)/dt,0,9):0;p.y=g;v.onG=true}else if(!(up&&v.onG))v.onG=false}
     v.airT=v.onG?0:v.airT+dt;v.spd=hyp(v.vx,v.vz);v.vf=vf;if(a){a.pos.copy(p);a.vel.set(v.vx,0,v.vz);a.onG=true;a.airT=0;if(a===G.me)E.tr('drive',v.spd*dt)}
     look(v,dt,on,slide)}
   const poste=v=>{const q=POSTE[v.k],s=SPEC[v.k].seat;return v.ps={k:v.k,hip:q.hip,steer:v.steer,acc:v.ac||0,spd:v.spd||0,wheel:[q.wheel[0]-s[0],q.wheel[1]-s[1],q.wheel[2]-s[2]]}};
