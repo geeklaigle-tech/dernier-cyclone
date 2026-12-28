@@ -50,7 +50,9 @@ export const dome=leger=>{const m=new T.Mesh(new T.SphereGeometry(800,32,16),new
 // Reflets des matières : le vrai ciel du moment, recalculé de temps en temps dans la même image
 let RT=null,sEnv=null,blit=null,GP=null;
 export function reflets(ren){if(!sEnv){sEnv=new T.Scene();sEnv.add(new T.Mesh(new T.SphereGeometry(10,32,16),new T.ShaderMaterial({side:T.BackSide,uniforms:U,vertexShader:VCIEL,
-  fragmentShader:`varying vec3 p0;${CIEL}void main(){vec3 p=normalize(p0),c=p.y>0.?cielR(p):mix(h*vec3(.5,.46,.36),vec3(.16,.17,.11),smoothstep(0.,.6,-p.y));float m=dot(p,sd);c+=sc*mix(6.,2.,smoothstep(.6,1.05,n))*smoothstep(.965,.99,m);c+=(h*.5+.2)*smoothstep(.9,.97,dot(p,normalize(vec3(-.7,.55,-.5))));gl_FragColor=vec4(max(c,.02),1.);}`})))}
+  fragmentShader:`varying vec3 p0;${CIEL}void main(){vec3 p=normalize(p0),c=p.y>0.?cielR(p):mix(h*vec3(.5,.46,.36),vec3(.16,.17,.11),smoothstep(0.,.6,-p.y));float m=dot(p,sd);c+=sc*mix(6.,2.,smoothstep(.6,1.05,n))*smoothstep(.965,.99,m);c+=(h*.5+.2)*smoothstep(.9,.97,dot(p,normalize(vec3(-.7,.55,-.5))));gl_FragColor=vec4(max(c,.02),1.);}`})))
+  // Même matière que le fond interne du calcul des reflets, réduite à un point : son programme reste prêt au lieu d'être recompilé à chaque passage
+  const f=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({side:T.BackSide,depthWrite:false,depthTest:false}));f.scale.setScalar(1e-6);f.position.y=-9;f.frustumCulled=false;sEnv.add(f)}
  const cible=ren.getRenderTarget(),g=GP??=new T.PMREMGenerator(ren),r=g.fromScene(sEnv,.015);if(!RT){RT=r;return RT.texture}
  if(!blit){const q=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{a:{value:null}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 u;uniform sampler2D a;void main(){gl_FragColor=texture2D(a,u);}',depthTest:false,depthWrite:false}));q.frustumCulled=false;blit=new T.Scene();blit.add(q)}
  blit.children[0].material.uniforms.a.value=r.texture;ren.setRenderTarget(RT);ren.render(blit,new T.Camera());ren.setRenderTarget(cible);r.dispose();return RT.texture}

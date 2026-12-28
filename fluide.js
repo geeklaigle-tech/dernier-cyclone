@@ -26,9 +26,11 @@ const leger=g=>{const n=g.userData.n;if(n)g.setDrawRange(n[0],n[1])},plein=g=>{c
  const O=T.Object3D.prototype,u=O.updateMatrixWorld;O.updateMatrixWorld=function(f){if(!this.visible){this.matrixWorldNeedsUpdate=true;return}u.call(this,f)}}
 let zoom=1;export const grossir=z=>zoom=z*z;
 const VUES=[],BL=new T.Color(1,1,1);
+// Une matière partagée entre objets seuls et objets en série se reprépare à chaque passage de l'un à l'autre : les séries ont la leur
+const JUM=new Map(),jumeau=m=>{let j=JUM.get(m);if(!j){j=m.clone();j.onBeforeCompile=m.onBeforeCompile;j.customProgramCacheKey=m.customProgramCacheKey;if(m.uniforms)j.uniforms=m.uniforms;JUM.set(m,j)}return j};
 // Un genre d'objets : les proches en entier, les lointains allégés, ceux hors champ gardés pour la grande carte d'ombres
 export class Vue{
- constructor(scene,{g,gl,m,cap,d,ombre=true,prof=null,ecrit}){const mk=(geo,loin)=>{const o=new T.InstancedMesh(geo,m,cap);o.setColorAt(0,BL);o.castShadow=ombre;o.receiveShadow=true;o.frustumCulled=false;o.matrixAutoUpdate=false;o.count=0;o.nO=o.nL=0;o.visible=false;if(prof)o.customDepthMaterial=prof;o.onBeforeRender=o.onAfterRender=()=>{};if(loin&&!gl){o.onBeforeRender=(r,s,c,q)=>leger(q);o.onAfterRender=(r,s,c,q)=>plein(q)}scene.add(o);VUES.push(o);return o};
+ constructor(scene,{g,gl,m,cap,d,ombre=true,prof=null,ecrit}){if(m.isMeshStandardMaterial)m=jumeau(m);const mk=(geo,loin)=>{const o=new T.InstancedMesh(geo,m,cap);o.setColorAt(0,BL);o.castShadow=ombre;o.receiveShadow=true;o.frustumCulled=false;o.matrixAutoUpdate=false;o.count=0;o.nO=o.nL=0;o.visible=false;if(prof)o.customDepthMaterial=prof;o.onBeforeRender=o.onAfterRender=()=>{};if(loin&&!gl){o.onBeforeRender=(r,s,c,q)=>leger(q);o.onAfterRender=(r,s,c,q)=>plein(q)}scene.add(o);VUES.push(o);return o};
   this.p=mk(g,0);this.l=mk(gl||g,1);this.d=d*d;this.cap=cap;this.ecrit=ecrit;this.L=[[],[],[],[]]}
  set geometry(g){this.p.geometry=g}
  debut(){for(const l of this.L)l.length=0}
@@ -40,17 +42,25 @@ export class Vue{
 export const montrer=tout=>{for(const o of VUES)o.visible=o.count>0||tout&&o.castShadow&&o.nL>0};
 export const etat=()=>VUES;
 
+// ---------- Tour de chauffe ----------
+// Pendant l'écran de chargement, tout ce que contient la scène est dessiné une fois, un triangle par objet : programmes, tampons et
+// textures partent alors à la carte graphique, au lieu de bloquer l'image au moment où l'objet apparaît en pleine partie.
+export function chauffe(scene,dessine){const O=[],G=new Map(),lum=new Set();scene.traverseVisible(o=>{if(o.isLight)lum.add(o)});
+ scene.traverse(o=>{O.push([o,o.visible,o.frustumCulled,o.count]);if(o.isLight){o.visible=lum.has(o);return}o.visible=true;const g=o.geometry;if(!g)return;o.frustumCulled=false;if(o.isInstancedMesh)o.count=1;if(!G.has(g)){G.set(g,[g.drawRange.start,g.drawRange.count,g.userData.n]);g.userData.n=undefined;g.setDrawRange(0,3)}});
+ try{dessine()}finally{for(const [o,v,f,c] of O){o.visible=v;o.frustumCulled=f;if(o.isInstancedMesh)o.count=c}for(const [g,[s,c,n]] of G){if(n)g.userData.n=n;else delete g.userData.n;g.setDrawRange(s,c)}}}
+
 // ---------- Terrain en dalles : seules celles qui sont devant la caméra sont dessinées ----------
 export function dalles(g,GN,n,mat){const G=new T.Group(),X=g.attributes.position,pas=Math.ceil((GN-1)/n);for(let a=0;a<n;a++)for(let b=0;b<n;b++){const I=[],B=new T.Box3(),v=new T.Vector3();for(let j=a*pas;j<Math.min(GN-1,(a+1)*pas);j++)for(let i=b*pas;i<Math.min(GN-1,(b+1)*pas);i++){const k=j*GN+i;I.push(k,k+GN,k+1,k+1,k+GN,k+GN+1);for(const q of [k,k+GN,k+1,k+GN+1])B.expandByPoint(v.fromBufferAttribute(X,q))}
   const h=new T.BufferGeometry();for(const q in g.attributes)h.setAttribute(q,g.attributes[q]);h.setIndex(I);h.boundingBox=B;h.boundingSphere=B.getBoundingSphere(new T.Sphere());const m=new T.Mesh(h,mat);m.receiveShadow=true;m.matrixAutoUpdate=false;G.add(m)}G.matrixAutoUpdate=false;return G}
 
 // ---------- Réglage automatique : vise 60 images par seconde, remonte dès que possible ----------
 // Chaque cran retire ce qui se voit le moins. Un cran qui n'apporte rien est rendu : l'appareil est bridé (économie d'énergie), pas débordé.
-export function pilote({crans,applique,garde}){let c=0,s=0,n=0,att=30,av=0,rate=0,sage=0,repos=12,pause=0,sens=0,pz=45,lent=0;
+// haut : le plus beau cran permis
+export function pilote({crans,applique,garde,haut=()=>0}){let c=0,s=0,n=0,att=30,av=0,rate=0,sage=0,repos=12,pause=0,sens=0,pz=45,lent=0;
  const va=(k,d)=>{sens=d;c=k;applique(crans[c],c);att=20;s=n=0;garde(c)};
- return{get cran(){return c},depart(k){c=Math.max(0,Math.min(crans.length-1,k|0));if(c)applique(crans[c],c);att=60},attendre(k=40){att=Math.max(att,k);s=n=0},
+ return{get cran(){return c},pose(k){c=k;att=60;s=n=av=rate=sage=sens=lent=0},reprendre(){applique(crans[c],c);att=30;s=n=0},depart(k){c=Math.max(0,Math.min(crans.length-1,k|0));if(c)applique(crans[c],c);att=60},attendre(k=40){att=Math.max(att,k);s=n=0},
   // Machine à la peine (plusieurs images de suite au-delà du dixième de seconde) : on descend tout de suite de plusieurs crans
   image(dt){if(dt>.1&&dt<8){lent+=dt>.25?1:.6;if(lent>=5&&c<crans.length-1){lent=0;va(Math.min(crans.length-1,c+(dt>.25?4:2)),0);return}}else lent=0;if(dt>.25)return;if(att>0){att--;return}s+=dt;n++;if(n<50)return;const m=s/n*1000;s=n=0;pause-=m*.05;
-   if(sens>0){sens=0;if(m>av*.95){if(++rate>1&&m>20.5){const k=Math.max(0,c-rate);rate=0;pause=pz;pz=Math.min(pz*3,900);va(k,0);return}}else rate=0}
+   if(sens>0){sens=0;if(m>av*.95){if(++rate>1&&m>20.5){const k=Math.max(haut(),c-rate);rate=0;pause=pz;pz=Math.min(pz*3,900);va(k,0);return}}else rate=0}
    if(m>20.5){sage=0;if(sens<0){repos=Math.min(repos*2,240);va(Math.min(crans.length-1,c+1),0);return}if(pause>0||c>=crans.length-1)return;av=m;va(c+1,1)}
-   else{sens=0;if(m<17.6&&c>0&&(sage+=m*.05)>repos){sage=0;va(c-1,-1)}}}}}
+   else{sens=0;if(m<17.6&&c>haut()&&(sage+=m*.05)>repos){sage=0;va(c-1,-1)}}}}}
