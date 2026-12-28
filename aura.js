@@ -19,6 +19,7 @@ const F={
  15:{t:'Étoffe de nacre vivante, pétales et soie de corail',r:3,k:3,c:[0xff6a90,0xffe0a0],so:[1,.7],vo:[.34,0xff3a70,0xffc890],ru:{n:3,r:.64,h:[.2,1.75],w:.17,v:1.1,l:3.8,c:[0xff4a78,0xffd8b0],a:.75},em:[e(PE,[0xff8078,0xffb0a0,0xff6070],6,'tour',.05,3.2,{sw:1,up:-.05,cu:.4}),e(TR,[0xffa0b0,0xffe0a8],44,'tour',.012,2.4,{sw:1.2,up:.24,cu:.35})]},
  21:{t:'Or liquide sous l’armure, bulles dorées',r:3,k:1,c:[0xffb428,0xfff0b8],so:[1,.7],vo:[.42,0xff9a18,0xffe6a0],ru:{n:2,r:.64,h:[.2,1.8],w:.12,v:-1.2,l:3.4,c:[0xffa820,0xfff0c0],a:.75},em:[e(BU,[0xffe6a0,0xffffff],3,'tour',.06,2.8,{up:.42,sw:.4}),e(TR,[0xffc040,0xffe8a8,0xff9a20],40,'tour',.013,2.3,{sw:-1.2,up:.34,cu:.35})]},
  22:{t:'Nacre de corail vivante, étincelles et écailles d’or',r:3,k:3,c:[0xff5a3c,0xffd070],so:[1,.8],vo:[.42,0xff4a28,0xffd890],ru:{n:3,r:.66,h:[.1,1.85],w:.15,v:1.25,l:3.8,c:[0xff4a30,0xffdc90],a:.8},em:[e(EC,[0xffc850,0xff8a5c],4,'tour',.036,2.8,{sw:1.1,up:.14}),e(BU,[0xffd8c0],2,'corps',.06,2.8,{up:.4}),e(TR,[0xff9a60,0xffe8a8,0xff6a40],46,'tour',.013,2.4,{sw:1.4,up:.3,cu:.35})]},
+ 23:{t:'Nuit étoilée vivante, poussière de comète',r:3,k:5,c:[0x7a4cff,0xffe0a0],so:[2,.7],vo:[.36,0x4a2ad8,0xd8c0ff],ru:{n:2,r:.68,h:[.25,1.8],w:.13,v:1.05,l:3.6,c:[0x6a3cff,0xffe6b8],a:.75},em:[e(TR,[0xffe2a0,0xb89aff,0xffffff],44,'tour',.013,2.6,{sw:1.15,up:.16,cu:.32}),e(TR,[0xfff4d8],6,'mains',.018,1.3,{up:.3,cu:.4}),e(FU,[0x24135c,0x1a1a58],8,'sol',.42,2.8,{a:.4,up:.08,sw:.5,add:.2})]},
  20:{t:'Roche en fusion et foudre',r:3,k:4,c:[0xff5a10,0xffd070],arc:{n:3,p:.45,c:0xffb050},em:[]}};
 export const effet=i=>F[i]?.t||'',rang=i=>F[i]?F[i].r||1:0;
 
@@ -33,7 +34,7 @@ export function lueur(g,i,p){const f=F[i],P=g.attributes.position,n=P?.count;if(
   if(i==13&&p=='body'&&y>1.02&&Math.hypot(P.getX(k),z*1.3)>.3&&z<.1)m=hyp(y,[1.25,1.07])*.9; // Brume : l'ourlet de la pèlerine se dissout comme la cape
   const po=i==13&&p=='head'&&z>.4;if(po)m=hyp(-z,[-.42,-.62])*.7; // et la pointe de la capuche
   q[k*4]=i;q[k*4+1]=m*255;q[k*4+2]=p=='head'?po?0:255:ti?64:0;q[k*4+3]=r}g.setAttribute('fx',new T.BufferAttribute(q,4,true));return g}
-const N=23,uA=[...Array(N)].map((_,i)=>F[i]?col(F[i].c[0]):col(0)),uB=[...Array(N)].map((_,i)=>F[i]?col(F[i].c[1]):col(0)),uK=[...Array(N)].map((_,i)=>F[i]?.k||0);
+const N=24,uA=[...Array(N)].map((_,i)=>F[i]?col(F[i].c[0]):col(0)),uB=[...Array(N)].map((_,i)=>F[i]?col(F[i].c[1]):col(0)),uK=[...Array(N)].map((_,i)=>F[i]?.k||0);
 export const brancher=s=>Object.assign(s.uniforms,{uH:HEURE,fA:{value:uA},fB:{value:uB},fK:{value:uK}});
 // Fonctions et corps greffés dans la matière des personnages (bq : bruit 2D, vL : point local, tq : plan dominant)
 export const TETE=`varying vec4 vX;uniform float uH;uniform vec3 fA[${N}],fB[${N}];uniform float fK[${N}];
@@ -59,6 +60,11 @@ if(xk>.5&&xi>0){vec3 a=fA[xi],b=fB[xi];float m=vX.y,tt=vX.z>.5?0.:1.,F3=xN>2.5?1
   vec3 q=P*13.+f3(P*9.)*1.3,z=cel(q);float w=z.y-z.x,n=f3(P*4.-vec3(0.,uH*.25,0.)),g=smoothstep(.15,.6,m+n*.35-.1)*tt,h=(.55+.45*sin(uH*1.6+n*9.))*g*F3;
   float cr=smoothstep(.1,.015,w),ch=smoothstep(.42,.0,w);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(.22+.3*z.z),g*.85);roughnessFactor=mix(roughnessFactor,.85,g);metalnessFactor*=1.-g*.8;
   xE+=(a*a*ch*ch*.4+mix(a,b,cr*cr*.7)*cr*1.55)*h;}
+ else if(xk<5.5){ // nuit étoilée : le ciel gagne le tissu depuis les extrémités, liseré net, étoiles qui scintillent
+  float n=f3(P*vec3(7.,5.,7.)+vec3(uH*.05,-uH*.14,0.)),e=m*1.2*F3-n*.85-.03,g=smoothstep(0.,.05,e)*tt;vec3 q=P*15.+vec3(0.,-uH*.12,0.),z=cel(q),z2=cel(P*31.+7.);
+  float ne=f3(P*5.+vec3(uH*.06,0.,-uH*.09)),t1=.55+.45*sin(uH*(1.4+3.*z.z)+z.z*50.),s1=smoothstep(.13+.1*z.z,.02,z.x)*step(.35,z.z)*t1,s2=smoothstep(.16,.04,z2.x)*step(.45,z2.z)*.6;
+  vec3 ciel=mix(vec3(.012,.008,.05),a*vec3(.34,.22,.5),smoothstep(.42,.72,ne));diffuseColor.rgb=mix(diffuseColor.rgb,ciel,g);roughnessFactor=mix(roughnessFactor,.5,g);metalnessFactor*=1.-g;
+  xE+=g*(a*smoothstep(.46,.78,ne)*.55+mix(b,vec3(1.),.45)*s1*1.9+mix(a,vec3(1.),.6)*s2)+mix(a,b,.55)*smoothstep(.045,0.,abs(e))*step(.02,m)*tt*1.2;}
 }\n`;
 // Après l'éclairage : contour et reflet qui passe
 export const APRES=`if(xi>0&&xN>.5){vec3 a=fA[xi],b=fB[xi];outgoingLight+=xE;float up=.5+.5*nW.y;outgoingLight+=a*pow(f1,3.2)*(.35+.65*up)*(xN<1.5?.16:xN<2.5?.38:.6);

@@ -5,7 +5,7 @@ const liste=(v,n,z=[0])=>[...new Set([...z,...(Array.isArray(v)?v:[]).filter(i=>
 export function reparer(P,L,nd,nv,nr=24){
   P.lv=ent(P.lv,1,9999);P.xp=ent(P.xp,0,1e5);P.pearls=ent(P.pearls,0,1e9);for(const k of ['best','wins','gift','tu','rvn'])if(P[k]!=null)P[k]=ent(P[k],0,1e9);
   for(const [k,o] of [['look','own'],['tool','ownT'],['gl','ownG'],['em','ownE'],['ti','ownI']]){P[o]=liste(P[o],L[k]);P[k]=ent(P[k],0,1e6);if(!P[o].includes(P[k]))P[k]=0}
-  P.cl=liste(P.cl,51,[]).filter(Boolean);P.vis=liste(P.vis,nv,[]);
+  for(const k of ['cl','cp'])P[k]=liste(P[k],51,[]).filter(Boolean);P.pp=P.pp?1:0;if(P.pv!=null)P.pv=ent(P.pv,0,9);P.vis=liste(P.vis,nv,[]);
   const c=[...new Set((Array.isArray(P.ch)?P.ch:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<nd))].slice(0,3),memes=Array.isArray(P.ch)&&c.length==3&&P.ch.length==3;for(let i=0;c.length<3;i++)if(!c.includes(i))c.push(i);P.ch=c;P.pr=[0,1,2].map(i=>memes&&Array.isArray(P.pr)?Math.max(0,+P.pr[i]||0):0);P.nx=ent(P.nx,0,1e6,11);
   if(P.rg!=null)P.rg=ent(P.rg,0,1e7,0);if(P.rgm!=null)P.rgm=ent(P.rgm,0,nr,0);
   if(P.rec!=null){const r=obj(P.rec)||{};P.rec={k:ent(r.k,0,1e6),d:ent(r.d,0,1e7),s:ent(r.s,0,1e6)}}
